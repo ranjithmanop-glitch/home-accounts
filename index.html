@@ -108,11 +108,11 @@ $('go').onclick=()=>{
   if(a.role==='admin'&&a.rec&&a.rec===hash(id+':'+pw.replace(/[- ]/g,'').toUpperCase())){$('pw').value='';return popup('Type a new admin password (4 or more)',np=>{if(np.length<4)return toast('Password needs 4 or more characters');const n={...data['acct_'+id],h:hash(id+':'+np),rec:''};if(commit({['acct_'+id]:n})){localStorage.setItem('vk_me',id);$('amsg').textContent='';enter(id,n,'users');toast('✔ Password changed. Make a new recovery code now.')}})}
   return fail('Wrong password')}
  $('pw').value=$('amsg').textContent='';localStorage.setItem('vk_me',id);enter(id,a,'home')};
-const PERMS=[['home','See totals on Dashboard'],['add','Add entries'],['edit','Edit / delete entries'],['list','See all entries'],['report','Reports'],['loans','Loans'],['chit','Chit'],['family','Family'],['remind','Reminders'],['more','Backup, upload and limits']];
+const PERMS=[['home','See totals on Dashboard'],['add','Add entries'],['list','See all entries'],['report','Reports'],['loans','Loans'],['chit','Chit'],['family','Family'],['remind','Reminders'],['more','Backup, upload and limits']];
 const accounts=()=>Object.entries(data).filter(([k])=>k.startsWith('acct_')).map(([k,v])=>({...v,id:k.slice(5)}));
 const hasAdmin=()=>accounts().some(a=>a.role==='admin'&&!a.off);
 const isAdmin=()=>!!me&&data['acct_'+me.id]?.role==='admin';
-const can=p=>{const a=data['acct_'+me.id]||{};return a.role==='admin'||(a.perm||['add']).includes(p)};
+const can=p=>{const a=data['acct_'+me.id]||{};return a.role==='admin'||p!=='edit'&&(a.perm||[]).includes(p)};
 function enter(id,a,p){if(a.off)return $('amsg').textContent='This user is blocked. Ask the admin.';
  if(!hasAdmin())commit({['acct_'+id]:{...a,role:'admin'}});me={id,name:a.name};$('auth').hidden=true;$('app').hidden=false;view=today();go(p)}
 function toast(t){$('toast')?.remove();const d=el('div',t);d.id='toast';document.body.append(d);setTimeout(()=>d.remove(),2000)}
@@ -306,10 +306,13 @@ function periodBar(){const m=period==='Year'?12:1,w=add(el('div',null,'noprint')
    if(openCal===k)w.append(calendar(range[k],d=>{range[k]=d;if(range.a>range.b)range[k==='a'?'b':'a']=d;openCal='';render()}))}}
  else w.append(add(el('div',null,'nav'),btn('‹',()=>{view=shift(view,-m);render()}),el('b',label()),btn('›',()=>{view=shift(view,m);render()})));
  return w}
-function logout(){localStorage.removeItem('vk_me');me=null;window.name='';$('app').hidden=true;$('auth').hidden=false;$('rsbox').hidden=true;scrollTo(0,0)}
+function logout(){delMode=false;localStorage.removeItem('vk_me');me=null;window.name='';$('app').hidden=true;$('auth').hidden=false;$('rsbox').hidden=true;scrollTo(0,0)}
 function backup(){download(new Blob([JSON.stringify(data)],{type:'application/json'}),'home-accounts-backup-'+today()+'.json');localStorage.setItem('vk_bk',today())}
 $('hbk').onclick=()=>{backup();render()};$('hout').onclick=()=>logout();
-function render(){paint();translateScreen();if(me){localStorage.setItem('vk_page',page);localStorage.setItem('vk_me',me.id)}keepTab()}
+function adminOnly(){if(!me||isAdmin())return;
+ $('screen').querySelectorAll('button').forEach(b=>{if(/^(🗑|✎|✕|✔ Done|✔ SAVE CHIT|Close ALL|Bring back|⬆)/.test(b.textContent))b.hidden=true});
+ if(page==='more')$('screen').querySelectorAll('input[type=number]').forEach(i=>i.disabled=true)}
+function render(){paint();adminOnly();translateScreen();if(me){localStorage.setItem('vk_page',page);localStorage.setItem('vk_me',me.id)}keepTab()}
 function paint(){
  if(!me)return;if(data['acct_'+me.id]?.off)return logout();
  if((page==='users'&&!isAdmin())||(!['home','users'].includes(page)&&!can(page)))page='home';
@@ -382,8 +385,8 @@ function paint(){
  if(page==='users'){
   const u=input('New user name',U.id),pw=input('Password',U.pw);u.autocapitalize='none';u.oninput=()=>U.id=u.value;pw.oninput=()=>U.pw=pw.value;
   S.append(box('New user',u,pw,btn('➕ CREATE USER',()=>{const id=u.value.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(id))return toast('User name: 3 to 20 letters or numbers');if(data['acct_'+id])return toast('That user name already exists');if(pw.value.length<4)return toast('Password needs 4 or more characters');
-   if(commit({['acct_'+id]:{type:'acct',name:id,h:hash(id+':'+pw.value),perm:['add']}})){U={};render();toast('✔ User created. Now choose access below.')}},'on')));
-  for(const a of accounts()){const key='acct_'+a.id,set=c=>{commit({[key]:{...data[key],...c}});render()},perm=a.perm||['add'],adm=a.role==='admin';
+   if(commit({['acct_'+id]:{type:'acct',name:id,h:hash(id+':'+pw.value),perm:[]}})){U={};render();toast('✔ User created. Now choose access below.')}},'on')));
+  for(const a of accounts()){const key='acct_'+a.id,set=c=>{commit({[key]:{...data[key],...c}});render()},perm=a.perm||[],adm=a.role==='admin';
    const c=box((adm?'👑 ':'👤 ')+a.id+(a.off?' (blocked)':''),adm&&el('small','Admin: full access'));
    if(!adm){const d=el('div',null,'chips');PERMS.forEach(([k,t])=>d.append(btn((perm.includes(k)?'✔ ':'')+t,()=>set({perm:perm.includes(k)?perm.filter(x=>x!==k):[...perm,k]}),perm.includes(k)?'on':'')));c.append(el('small','Tap to give or remove access'),d)}
    if(adm&&a.id===me.id)c.append(el('small',a.rec?'Recovery code: ready ✅':'Recovery code: not made yet'),btn(a.rec?'🛟 Make a new recovery code':'🛟 Make recovery code',newCode,'on'));
