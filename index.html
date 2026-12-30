@@ -62,6 +62,7 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 .tag .pick{width:auto!important;height:auto;border:0;background:none;color:inherit;padding:4px!important;border-radius:0!important;margin:0}.tag.sel{background:#35a06f;color:#fff}.tag.sel .pick{color:#fff!important}summary{cursor:pointer;padding:8px 0;font-weight:600}
 #screen section table{font-size:11px}#screen section th,#screen section td{padding:5px 4px}.stats:has(>div:nth-child(4):last-child){grid-template-columns:1fr 1fr}
 .mini{width:auto;margin:0;padding:3px 8px;font-size:12px}td{padding:5px 6px!important}details table{font-size:11px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0}.cal button{width:auto;margin:0;padding:4px 0;min-width:0;font-size:12px;display:flex;flex-direction:column;align-items:center}.cal .sel{outline:3px solid #2e9e6b;background:#d6f2e4}.cal .no{color:#c33}.pick{display:flex;gap:6px;align-items:center}.pick input{width:18px;height:18px;margin:0}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
 <div id="app" hidden><header class="noprint"><b>🏡 Home Accounts</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
@@ -255,7 +256,7 @@ const isTotal=r=>/^((GRAND )?TOTAL|BALANCE|மொத்தம்|ஒட்டு
 const isRed=(v,h)=>v.r||v.m<0||v.m>0&&/^(Over|வரம்பு மீறல்)/.test(h);
 const rs2=p=>(p<0?'-':'')+'₹'+(Math.abs(p)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function withTotal([t,h,r]){
- if(t==='Summary'||!r.length)return[t,h,r];
+ if(t==='Summary'||t==='Shop list'||!r.length)return[t,h,r];
  const total=(label,rows)=>h.map((x,i)=>i===0?label:x.includes('₹')&&!/Monthly|Limit/.test(x)?money(rows.reduce((a,c)=>a+(c[i]?.m||0),0)):'');
  if(t==='Expense by category')return[t,h,[...r,total('GRAND TOTAL',r.filter(x=>x[1]==='TOTAL'))]];
  if(t==='Loans - every entry')return[t,h,[...r,...Object.entries(group(r,x=>x[2])).map(([k,l])=>total('TOTAL '+k,l))]];
@@ -445,7 +446,7 @@ function paint(){
    if(!adm)c.append(btn(a.off?'Unblock user':'⛔ Block user',()=>set({off:!a.off})));S.append(c)}}
  if(page==='add')addScreen(S);
  if(page==='remind')remPage(S);
- if(page==='report'){S.append(add(el('div',null,'noprint'),add(el('small','Tap what you need. Tap again to remove.')),add(el('div',null,'chips'),btn('✔ Select all',()=>{picked.clear();render()},picked.size?'':'on'),...[['Summary','Summary'],['Chit','Chit'],['Loan','Loans'],['Milk','Milk'],['Grocery','Grocery list'],['Expense','Expenses'],['Family','Family'],['All entries','Entries']].map(([k,l])=>pickBtn(k,l))),
+ if(page==='report'){S.append(add(el('div',null,'noprint'),add(el('small','Tap what you need. Tap again to remove.')),add(el('div',null,'chips'),btn('✔ Select all',()=>{picked.clear();render()},picked.size?'':'on'),...[['Summary','Summary'],['Chit','Chit'],['Loan','Loans'],['Milk','Milk'],['Grocery','Grocery list'],['Shop','Shop list'],['Expense','Expenses'],['Family','Family'],['All entries','Entries']].map(([k,l])=>pickBtn(k,l))),
   el('small','Item wise'),add(el('div',null,'chips'),...Object.entries(group(all.filter(e=>(e.type==='out'||e.type==='in')&&inPeriod(e.d)),e=>e.c)).flatMap(([c,l])=>{const it=[...new Set(l.map(e=>e.s).filter(Boolean))];return[c,...(it.length>1?it:[])]}).map(n=>pickBtn('item:'+n,n))),periodBar(),add(el('div',null,'g3'),btn('🖨 Print',()=>print()),btn('📄 PDF',()=>download(pdfBlob(),fileName('pdf'))),btn('📗 Excel',()=>download(new Blob(xlsx(),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName('xlsx'))))));
   if(!picked.size||picked.has('Summary')){const l=all.filter(e=>inPeriod(e.d)&&(!RM||e.who===RM)),i=sum(l,'in'),x=sum(l,'out','interest'),line=(t,v,c)=>add(el('div',null,'row'),el('div',t),el('b',rs2(v),c));
    S.append(box('',line(tr('Income'),i),line(tr('Expense'),x),line(tr('BALANCE (money left)'),leftOf(l),'big')))}
@@ -524,8 +525,9 @@ function shopPage(S){
  const change=e=>{const p=prev.find(x=>x.name.toLowerCase()===e.name.toLowerCase()&&x.un===e.un);if(!p||!p.rate||!e.rate)return'-';const d=e.rate-p.rate;return d>0?'▲ ₹'+d.toFixed(2):d<0?'▼ ₹'+(-d).toFixed(2):'='};
  const edit_=(e,key,label)=>btn(String(e[key]||0),()=>ask2(label,e[key],v=>{if(Number(v)>=0){put(e.k,{m:e.m,name:e.name,q:e.q,un:e.un,rate:e.rate,[key]:Number(v)});render()}}),'mini');
  const total=cur.reduce((t,e)=>t+e.q*e.rate,0);
- S.append(box('Total ₹'+total.toFixed(2),table(['Item','Qty','Unit','Rate ₹','Amount ₹','Price change',''],cur.map(e=>[e.name,edit_(e,'q','Quantity'),e.un,edit_(e,'rate','Rate ₹'),(e.q*e.rate).toFixed(2),change(e),btn('✕',()=>del(e.k,data[e.k]),'mini')])),
-  btn('🖨 Print list for the shop',()=>print()),btn('📄 Grocery report (PDF / Excel)',()=>{picked.clear();picked.add('Grocery');RM='';go('report')})));
+ S.append(box('Total ₹'+total.toFixed(2),table(['S.No','Item','Qty','Unit','Rate ₹','Amount ₹','Price change'],cur.map((e,i)=>[tick(gone,e.k,' '+(i+1)),e.name,edit_(e,'q','Quantity'),e.un,edit_(e,'rate','Rate ₹'),(e.q*e.rate).toFixed(2),change(e)])),
+  cur.length&&btn('🗑 Delete selected',()=>{const o={};cur.forEach(e=>{if(gone.has(e.k))o[e.k]={...data[e.k],del:true}});if(!Object.keys(o).length)return toast('Tick the items first');popup('Delete selected?',()=>{commit(o);gone.clear();render()},true)}),
+  btn('📄 Report with rate',()=>{picked.clear();picked.add('Grocery');RM='';go('report')}),btn('📄 Shop list without rate',()=>{picked.clear();picked.add('Shop');RM='';go('report')})));
 }
 
 let MM='',MS='';
@@ -535,39 +537,49 @@ const num=v=>{const [a,b]=String(v).split('/');return b?Number(a)/Number(b):Numb
 const nextM=m=>shift(m+'-01',1).slice(0,7);
 const sellersM=()=>cfg('milkset').list||[];
 function milkMonth(s,m){
- const rec=data['milk_'+s.id+'_'+m]||{},b=rec.r||s,[Y,M]=m.split('-').map(Number),rows=[];
+ const rec=data['milk_'+s.id+'_'+m]||{},b=rec.r||s,rate=perL(b),[Y,M]=m.split('-').map(Number),rows=[];
  for(let i=1;i<=new Date(Y,M,0).getDate();i++){const d=m+'-'+String(i).padStart(2,'0');
   const get=(k,def)=>rec.q?.[d+k]??(rec.off?.[d+k]?0:def),a=get('m',b.ml),e=get('e',b.el);
-  rows.push({d,a,e,p:Math.round((a*b.mr+e*b.er)*100)})}
+  rows.push({d,a,e,p:Math.round((a+e)*rate*100)})}
  return{rec,rows,key:'milk_'+s.id+'_'+m}}
 const litres=r=>Math.round(r.reduce((t,x)=>t+x.a+x.e,0)*100)/100,cost=r=>r.reduce((t,x)=>t+x.p,0);
+const perL=b=>{if(b.pl)return b.pl;const x=b.ml&&b.mr/b.ml,y=b.el&&b.er/b.el;return x&&Math.abs(x-y)<0.01&&b.ml!==b.el?x:b.mr||b.er||0};
 function pickList(cur,f){const e=el('select');[...new Set([0,...mq(),cur])].sort((a,b)=>a-b).forEach(v=>{const o=el('option',v?v+' L':'Not bought');o.value=v;e.append(o)});e.value=cur;e.onchange=()=>f(Number(e.value));return e}
+const tick=(set,id,label)=>{const l=el('label',null,'pick'),c=el('input');c.type='checkbox';c.checked=set.has(id);c.onchange=()=>{c.checked?set.add(id):set.delete(id)};l.append(c,label);return l};
+const days=new Set(),gone=new Set();let dm=null,de=null,dk='';
 function milkPage(S){
  MM=MM||today().slice(0,7);
  const sellers=sellersM(),saveList=list=>commit({milkset:{type:'budget',list}});
  const s=sellers.find(x=>x.id===MS)||sellers[0];
- const qSave=list=>{commit({milkq:{type:'budget',list:[...new Set(list)].sort((a,b)=>a-b)}});render()};
- S.append(box('Litre sizes',add(el('div',null,'chips'),...mq().map(v=>btn(v+' L ✕',()=>popup('Delete '+v+' L?',()=>qSave(mq().filter(x=>x!==v)),true))),
-  btn('➕ Add litre',()=>popup('Litres (example 1/4 or 1.5)',v=>{const n=num(v);if(!(n>0))return toast('Enter numbers only');qSave([...mq(),n])}),'on'))));
- S.append(chipRow(sellers.map(x=>[x.id,x.name]),s?.id,k=>MS=k));
- const F_={ml:s?.ml??0.5,el:s?.el??0},who=el('select');['',...names('fam')].forEach(n=>{const o=el('option',n||'Who pays?');o.value=n;who.append(o)});who.value=s?.who||'';
- const name=input('Name (example: Cow milk)',s?.name),mr=input('Morning rate per litre ₹',s?.mr,'number'),er=input('Evening rate per litre ₹',s?.er,'number');
- const sel=k=>{const e=pickList(F_[k],v=>F_[k]=v);return e};
- const read=id=>({id,name:name.value.trim()||'Milk',who:who.value,ml:F_.ml,el:F_.el,mr:+mr.value||0,er:+er.value||0,start:s&&s.id===id?s.start||MM:MM});
- const change=()=>{const v=read(s.id),o={},now=today().slice(0,7);for(let m=s.start||MM;m<now;m=nextM(m)){const k='milk_'+s.id+'_'+m,r=data[k]||{type:'budget'};if(!r.r)o[k]={...r,r:{ml:s.ml,el:s.el,mr:s.mr,er:s.er}}}
-  o.milkset={type:'budget',list:sellers.map(x=>x.id===s.id?v:x)};commit(o);render();toast('✔ Saved')};
- S.append(box('🥛 Milk settings',add(el('details'),el('summary',s?'Change / add':'Add'),name,el('small','Who pays?'),who,el('small','Morning'),sel('ml'),mr,el('small','Evening'),sel('el'),er,
-  s&&btn('✔ Save changes',change,'on'),btn('➕ Add as new',()=>{const v=read(uid());saveList([...sellers,v]);MS=v.id;render()}),
-  s&&btn('🗑 Delete',()=>popup('Delete '+s.name+'?',()=>{saveList(sellers.filter(x=>x.id!==s.id));render()},true)))));
- if(!s)return;
- const {rec,rows,key}=milkMonth(s,MM),done=rows.filter(x=>x.d<=today());
- const set=(k,v)=>{commit({[key]:{...rec,type:'budget',q:{...rec.q,[k]:v}}});render()};
- const ek='emilk_'+s.id+'_'+MM,line=(t,r)=>add(el('div',null,'row'),el('div',t),el('b',litres(r)+' L · '+rs(cost(r))));
- S.append(box(s.name+(s.who?' · '+s.who:''),add(el('div',null,'nav'),btn('‹',()=>{MM=shift(MM+'-01',-1).slice(0,7);render()}),el('b',fmt(MM+'-01',{month:'long',year:'numeric'})),btn('›',()=>{MM=nextM(MM);render()})),
-  line('Till today',done),line('Full month',rows),
-  btn('✔ Add this amount to expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({[ek]:{type:'out',p:cost(done),d:done[done.length-1].d,u:me.id,who:s.who||'',c:'Vegetables & Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')},'on'),
-  table(['Date','Morning','Evening','Amount'],rows.map(x=>[dmy(x.d),pickList(x.a,v=>set(x.d+'m',v)),pickList(x.e,v=>set(x.d+'e',v)),rs(x.p)])),
-  btn('📄 Milk report (PDF / Excel)',()=>{picked.clear();picked.add('Milk');RM='';go('report')})));
+ if(s){
+  const {rec,rows,key}=milkMonth(s,MM),done=rows.filter(x=>x.d<=today()),b=rec.r||s;
+  if(dk!==key){days.clear();dk=key;dm=de=null}
+  dm=dm??b.ml;de=de??b.el;
+  const apply=(a,e)=>{if(!days.size)return toast('Tap the dates first');const q={...rec.q};days.forEach(d=>{q[d+'m']=a;q[d+'e']=e});commit({[key]:{...rec,type:'budget',q}});days.clear();render()};
+  const cal=el('div',null,'cal'),first=utc(MM+'-01').getUTCDay();
+  for(let i=0;i<first;i++)cal.append(el('span'));
+  rows.forEach(x=>{const t=Math.round((x.a+x.e)*100)/100,c=el('button',null,(days.has(x.d)?'sel':'')+(t?'':' no'));c.append(el('b',Number(x.d.slice(8))),el('small',t?t+'L':'✕'));c.onclick=()=>{days.has(x.d)?days.delete(x.d):days.add(x.d);render()};cal.append(c)});
+  const total=(t,r)=>add(el('div',null,'row'),el('div',t),el('b',litres(r)+' L · '+rs(cost(r))));
+  const day=Math.round((b.ml+b.el)*perL(b)*100);
+  S.append(chipRow(sellers.map(x=>[x.id,x.name]),s.id,k=>MS=k),box(s.name+(s.who?' · '+s.who:''),
+   add(el('div',null,'nav'),btn('‹',()=>{MM=shift(MM+'-01',-1).slice(0,7);render()}),el('b',fmt(MM+'-01',{month:'long',year:'numeric'})),btn('›',()=>{MM=nextM(MM);render()})),
+   el('small','1 L = ₹'+perL(b)+' · 1 day = '+rs(day)),total('Till today',done),total('Full month',rows),el('small','Month total (rounded): ₹'+Math.round(cost(rows)/100)),
+   cal,el('small','Tap one or more dates, then choose below'),add(el('div',null,'g2'),pickList(dm,v=>dm=v),pickList(de,v=>de=v)),
+   add(el('div',null,'g2'),btn('✔ Change selected',()=>apply(dm,de),'on'),btn('✕ Not bought',()=>apply(0,0))),
+   btn('✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['emilk_'+s.id+'_'+MM]:{type:'out',p:cost(done),d:done[done.length-1].d,u:me.id,who:s.who||'',c:'Vegetables & Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),
+   btn('📄 Milk report (PDF / Excel)',()=>{picked.clear();picked.add('Milk');RM='';go('report')})));
+ }
+ const F_={ml:s?.ml??0.25,el:s?.el??0.5},who=el('select');['',...names('fam')].forEach(n=>{const o=el('option',n||'Who pays?');o.value=n;who.append(o)});who.value=s?.who||'';
+ const name=input('Name (example: Cow milk)',s?.name),pl=input('Price of 1 litre ₹',s?perL(s):'','number');
+ const read=id=>({id,name:name.value.trim()||'Milk',who:who.value,ml:F_.ml,el:F_.el,pl:+pl.value||0,start:s&&s.id===id?s.start||MM:MM});
+ const change=()=>{const o={},now=today().slice(0,7);for(let m=s.start||MM;m<now;m=nextM(m)){const k='milk_'+s.id+'_'+m,r=data[k]||{type:'budget'};if(!r.r)o[k]={...r,r:{ml:s.ml,el:s.el,pl:perL(s)}}}
+  o.milkset={type:'budget',list:sellers.map(x=>x.id===s.id?read(s.id):x)};commit(o);dm=de=null;render();toast('✔ Saved')};
+ const addNew=()=>{const v=read(uid());if(sellers.some(x=>x.name.toLowerCase()===v.name.toLowerCase()))return toast('This name is already there');saveList([...sellers,v]);MS=v.id;render()};
+ S.append(box('🥛 Milk settings',add(el('details'),el('summary','Change / add / delete'),name,pl,who,el('small','Morning'),pickList(F_.ml,v=>F_.ml=v),el('small','Evening'),pickList(F_.el,v=>F_.el=v),
+  s&&btn('✔ Save changes',change,'on'),btn('➕ New seller',addNew),
+  el('small','Litre sizes (tap to delete)'),add(el('div',null,'chips'),...mq().map(v=>btn(v+' L ✕',()=>{commit({milkq:{type:'budget',list:mq().filter(x=>x!==v)}});render()})),btn('➕ Litre',()=>popup('Litres (example 1/4 or 1.5)',v=>{const n=num(v);if(!(n>0))return toast('Enter numbers only');commit({milkq:{type:'budget',list:[...new Set([...mq(),n])]}});render()}))),
+  ...sellers.map(x=>tick(gone,x.id,x.name+(x.who?' · '+x.who:''))),
+  sellers.length&&btn('🗑 Delete selected',()=>popup('Delete selected?',()=>{const o={milkset:{type:'budget',list:sellers.filter(x=>!gone.has(x.id))}};Object.keys(data).forEach(k=>{if([...gone].some(id=>k.startsWith('emilk_'+id)))o[k]={...data[k],del:true}});commit(o);gone.clear();render()},true)))));
 }
 
 function extraSections(){
@@ -576,7 +588,7 @@ function extraSections(){
   if(r.length)out.push(['Milk - '+s.name+' ('+litres(r)+' L)',['Date','Who pays','Morning L','Evening L','Amount ₹'],r.map(x=>[dmy(x.d),s.who||'',x.a,x.e,money(x.p)])])}
  const inM=m=>period==='Date'||period==='Week'?m>=range.a.slice(0,7)&&m<=range.b.slice(0,7):inPeriod(m+'-01');
  const g=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&inM(e.m)).sort((a,b)=>a.m.localeCompare(b.m)||a.name.localeCompare(b.name));
- if(g.length&&!RM)out.push(['Grocery list',['Month','Item','Qty','Unit','Rate','Amount ₹'],g.map(e=>[e.m,e.name,e.q,e.un,e.rate,money(Math.round(e.q*e.rate*100))])]);
+ if(g.length&&!RM){out.push(['Grocery list',['S.No','Month','Item','Qty','Unit','Rate','Amount ₹'],g.map((e,i)=>[i+1,e.m,e.name,e.q,e.un,e.rate,money(Math.round(e.q*e.rate*100))])]);if(picked.has('Shop'))out.push(['Shop list',['S.No','Month','Item','Qty','Unit'],g.map((e,i)=>[i+1,e.m,e.name,e.q,e.un])])}
  return out}
 function loanSections(all){
  const l=all.filter(e=>(LOAN.includes(e.type)||GIVE.includes(e.type))&&inPeriod(e.d)),x=all.filter(e=>LOAN.includes(e.type)||GIVE.includes(e.type));
@@ -586,7 +598,9 @@ function loanSections(all){
  return[list('Loan taken','borrow'),list('Loan repaid','repay'),pend('Loan balance (with interest)',false,'borrow','repay'),pend('Loan balance (no interest)',true,'borrow','repay'),list('Loan interest paid','interest'),list('Loan money given','lend'),list('Loan money returned','back'),pend('Loan to receive (with interest)',false,'lend','back'),pend('Loan to receive (no interest)',true,'lend','back')];
 }
 const _paint=paint;
-paint=function(){_paint();if(!me)return;const S=$('screen');if(page==='shop')shopPage(S);if(page==='milk')milkPage(S);
+paint=function(){_paint();if(!me)return;const S=$('screen');if(page==='home'){const m=today().slice(0,7),out=entries().filter(e=>e.type==='out'&&!e.del&&e.c==='Vegetables & Milk'&&e.s!=='Milk'&&e.d.startsWith(m)),milk=sellersM().reduce((t,x)=>t+cost(milkMonth(x,m).rows.filter(r=>r.d<=today())),0),shopT=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&e.m===m).reduce((t,e)=>t+Math.round(e.q*e.rate*100),0),tile=(i,n,v,f)=>add(btn('',f,'mtile'),el('i',i),el('div',n),el('b',rs(v)+' ›'));
+  S.firstChild?.after(box('This month',add(el('div',null,'g3'),tile('🥛','Milk',milk,()=>go('milk')),tile('🛒','Grocery',shopT,()=>go('shop')),tile('🥕','Vegetables',sum(out,'out'),()=>{go('add');F={type:'out',d:today(),c:'Vegetables & Milk'};next('form')}))))}
+ if(page==='shop')shopPage(S);if(page==='milk')milkPage(S);
  if(page==='report')S.querySelector('.noprint')?.prepend(el('small','Family member'),chipRow([['','All'],...names('fam').map(n=>[n,n])],RM,k=>RM=k))};
 try{data=JSON.parse(localStorage.getItem('vk'))||tabCopy?.data||{};localStorage.setItem('vk_test','1');$('amsg').textContent='Data is saved in this browser. Take a backup often.'}catch(e){$('go').disabled=true;$('amsg').textContent='⚠️ Cannot read or save data this way. Open the file in Chrome from Downloads.'}
 const keepTab=()=>{window.name=JSON.stringify({vk:{id:me?.id,page,data}})};addEventListener('pagehide',keepTab);
