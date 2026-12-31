@@ -84,9 +84,15 @@ header{background:linear-gradient(90deg,#0b6b43,#159a63)!important;color:#fff}he
 .huge{min-height:110px;border:0;border-radius:20px;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px}.huge i{font-style:normal;font-size:34px}.huge.red{background:linear-gradient(135deg,#e8590c,#c92a2a)}.huge.green{background:linear-gradient(135deg,#2f9e44,#0b7a4b)}
 .easytiles .tile{min-height:78px;font-size:13px}.easytiles .tile i{font-size:28px;width:40px;height:40px;display:block;font-style:normal}
 .whog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.who{border:2px solid #cfe2d8;border-radius:14px;padding:10px;text-align:center;background:#f4fbf7;color:#14211b}.who b.nm,.who small{display:block}.who .amt{font-size:22px;font-weight:700;color:#0b7a4b;margin:2px 0 6px}.who small.bad{color:#c92a2a;font-weight:700}
+.who{--h:152;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:20px;padding:14px 8px;color:#fff!important;background:linear-gradient(150deg,hsl(var(--h) 65% 40%),hsl(var(--h) 75% 24%))!important;box-shadow:0 6px 16px hsl(var(--h) 60% 30% / .35)}
+.who .av{width:46px;height:46px;border-radius:50%;background:#fff;color:hsl(var(--h) 70% 28%);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.who b.nm{font-size:17px}.who small{font-size:12px;color:#fff!important}.who .amt{font-size:25px;font-weight:800;color:#fff;margin:0}
+.who .io{display:flex;flex-direction:column;gap:3px;width:100%;background:#ffffff26;border-radius:12px;padding:6px 2px;font-size:12px}
+.who small.bad{background:#fff;color:#c92a2a!important;border-radius:8px;padding:2px 8px;opacity:1}.who .go{margin-top:4px;font-weight:700}
+.tx{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px;margin:6px 0;border-radius:12px;background:#eef1ef;color:#14211b;border-left:6px solid #888}.tx small{display:block}.tx.in{background:#e6f7ec;border-color:#2f9e44}.tx.out{background:#fdecea;border-color:#d9480f}.tx>b{white-space:nowrap}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v19</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v20</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -384,7 +390,7 @@ function adminOnly(){if(!me||isAdmin())return;
 function render(){paint();adminOnly();translateScreen();if(me){localStorage.setItem('vk_page',page);localStorage.setItem('vk_me',me.id)}keepTab()}
 function paint(){
  if(!me)return;if(data['acct_'+me.id]?.off)return logout();
- if((page==='users'&&!isAdmin())||(!['home','users','cash','person','items','shop','milk','msale','vehicle'].includes(page)&&!can(page))||(['cash','person'].includes(page)&&!can('home'))||(page==='items'&&!isAdmin()))page='home';
+ if((page==='users'&&!isAdmin())||(!['home','users','cash','person','items','shop','milk','msale','vehicle','member'].includes(page)&&!can(page))||(['cash','person'].includes(page)&&!can('home'))||(page==='items'&&!isAdmin()))page='home';
  $('hbk').hidden=!can('more');const S=$('screen'),all=live();S.replaceChildren();
  $('foot').replaceChildren(...[['home','🏠 Dashboard'],['add','➕ Add'],['loans','🤝 Loans'],['chit','🪙 Chit'],['family','👨‍👩‍👧 Family'],['shop','🛒 Grocery list'],['milk','🥛 Milk'],['msale','🐄 Milk sales'],['remind','🔔 Remind'],['report','📊 Report'],['list','📒 Entries'],['more','⚙ More'],['items','🧺 Items'],['users','👥 Users']].filter(([k])=>inSide(k)).filter(([k])=>k==='home'||k==='shop'||k==='milk'||k==='msale'||(k==='users'||k==='items'?isAdmin():can(k))).map(([k,l])=>(()=>{const b=btn('',()=>{if(k==='report'){picked.clear();RM='';gone.clear()}go(k)},k===page?'on':''),x=l.indexOf(' ');return add(b,el('i',l.slice(0,x)),l.slice(x+1))})()));
  if(page==='home'&&!can('home')){S.append(box('Hello, '+me.name,can('add')&&btn('➕ NEW ENTRY',()=>go('add'),'on'),!can('add')&&el('small','Choose a screen from the menu.')))}
@@ -668,9 +674,7 @@ function homeBox(S){
  const out=all.filter(e=>e.type==='out'&&e.d.startsWith(m)),milk=sellersM().reduce((t,x)=>t+cost(milkMonth(x,m).rows.filter(r=>r.d<=today())),0)+sum(out.filter(e=>e.c==='Milk'&&!e.k.startsWith('emilk_')),'out'),shopT=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&e.m===m).reduce((t,e)=>t+Math.round(e.q*e.rate*100),0);
  boxes.push(box('This month',add(el('div',null,'g3'),kid('🥛','Milk',milk,()=>go('milk')),kid('🛒','Grocery',shopT,()=>go('shop')),kid('🥕','Vegetables',sum(out.filter(e=>e.c==='Vegetables'),'out'),()=>{go('add');F={type:'out',d:today(),cat:'Vegetables'};next('form')}))));
  const mon=all.filter(e=>e.d.startsWith(m)),ppl=[...new Set([...names('fam'),...mon.map(member)])];
- const card=n=>{const l=mon.filter(e=>member(e)===n),came=cashBorrow(l)+sum(l,'in','back','chitin'),went=sum(l,'out','interest','repay','chit','lend'),ta=lang==='ta',c=el('div',null,'who');
-  c.append(el('b',n==='Not named'?(ta?'பெயர் இல்லை':n):n,'nm'),el('small',ta?'கையில் உள்ள பணம்':'Money in hand'),el('div',rs(Math.max(0,came-went)),'amt'),el('small',(ta?'வரவு ':'Came in ')+rs(came)),el('small',(ta?'செலவு ':'Went out ')+rs(went)));
-  if(went>came)c.append(el('small',(ta?'கூடுதல் செலவு ':'Spent extra ')+rs(went-came),'bad'));return c};
+ const card=n=>memberCard(n,mon.filter(e=>member(e)===n),()=>{MN=n;MMN=m;go('member');scrollTo(0,0)});
  if(ppl.length)boxes.unshift(box(lang==='ta'?'👨‍👩‍👧 இந்த மாதம் - யாரிடம் எவ்வளவு':'👨‍👩‍👧 This month - each member',add(el('div',null,'whog'),...ppl.map(card))));
  const k=S.querySelector('.kgrid');k?k.after(...boxes):S.append(...boxes)}
 const MONTHLY={loans:'Loan',chit:'Chit',family:'Family',shop:'Grocery',milk:'Milk purchase',msale:'Milk sales'};
@@ -795,6 +799,24 @@ function vehiclePage(S){
  ['',...names('fam')].forEach(n=>{const o=el('option',n||Lg('Whose vehicle?','யாருடைய வண்டி?'));o.value=n;ow.append(o)});ow.onchange=()=>owner=ow.value;
  S.replaceChildren(box('🏍 '+Lg('Vehicles','வண்டிகள்'),ow,nm,no,btn(Lg('✔ SAVE','✔ சேமி'),()=>{if(!owner||!nm.value.trim())return toast(Lg('Choose the owner and type the vehicle name','உரிமையாளர், வண்டி பெயர் போடவும்'));save_([...list,{id:uid(),owner,name:nm.value.trim(),no:no.value.trim().toUpperCase()}]);render();toast('✔ Saved')},'bigsave')),
   ...list.map(v=>box(v.owner+' · '+v.name,el('div',v.no||'-','big'),isAdmin()&&btn('🗑 '+Lg('Delete','நீக்கு'),()=>popup('Delete this?',()=>{save_(list.filter(x=>x.id!==v.id));render()},true)))),btn(Lg('‹ Back','‹ பின்செல்'),()=>go('add'),'back'))}
+let MN='',MMN='';
+const hue=n=>{const i=names('fam').indexOf(n);return[152,215,28,285,345,185,48][(i<0?names('fam').length:i)%7]};
+function memberCard(n,list,open){
+ const came=cashBorrow(list)+sum(list,'in','back','chitin'),went=sum(list,'out','interest','repay','chit','lend'),ta=lang==='ta',label=n==='Not named'?(ta?'பெயர் இல்லை':n):n;
+ const c=add(el(open?'button':'div',null,'who'),el('span',label[0].toUpperCase(),'av'),el('b',label,'nm'),el('small',ta?'கையில் உள்ள பணம்':'Money in hand'),el('span',rs(Math.max(0,came-went)),'amt'),
+  add(el('span',null,'io'),el('span','⬇ '+(ta?'வரவு ':'In ')+rs(came)),el('span','⬆ '+(ta?'செலவு ':'Out ')+rs(went))),went>came&&el('small',(ta?'கூடுதல் செலவு ':'Spent extra ')+rs(went-came),'bad'),open&&el('small',ta?'தொட்டுப் பார்க்க ›':'Tap to see ›','go'));
+ c.style.setProperty('--h',hue(n));if(open)c.onclick=open;return c}
+function memberPage(S){
+ const ta=lang==='ta',all=live().filter(e=>member(e)===MN),mon=all.filter(e=>e.d.startsWith(MMN)).sort((a,b)=>b.d.localeCompare(a.d)),cash=new Set(cashList(mon));
+ const pend=(title,a,b)=>{const rows=Object.values(group(all.filter(e=>e.type===a||e.type===b),e=>e.l)).map(l=>[l[0].l,sum(l,a)-sum(l,b)]).filter(x=>x[1]>0);
+  return box(title+' · '+rs(rows.reduce((t,x)=>t+x[1],0)),...rows.map(([l,v])=>add(el('div',null,'row'),el('div',l),el('b',rs(v)))),!rows.length&&el('small',ta?'எதுவும் இல்லை':'Nothing'))};
+ const tx=e=>{const plus=['in','back','chitin'].includes(e.type)||cash.has(e),old=e.type==='borrow'&&!cash.has(e),r=add(el('div',null,'tx '+(old?'':plus?'in':'out')),
+  add(el('div'),el('b',tr(TYPES[e.type][1])+' - '+(e.l&&e.l!=='Not named'?e.l:tr(e.s||e.c))),el('small',dmy(e.d)+(e.vo?' · 🏍 '+e.vo+' '+(e.vn||''):'')+(old?(ta?' · பழைய கடன்':' · old loan'):''))),el('b',(old?'':plus?'+ ':'- ')+rs(paise(e))));return r};
+ const move=n=>{MMN=shift(MMN+'-01',n).slice(0,7);render()};
+ S.replaceChildren(memberCard(MN,mon),add(el('div',null,'nav'),btn('‹',()=>move(-1)),el('b',fmt(MMN+'-01',{month:'long',year:'numeric'})),btn('›',()=>move(1))),
+  pend(ta?'கட்ட வேண்டிய கடன்':'Loan to pay','borrow','repay'),pend(ta?'வர வேண்டிய பணம்':'To receive','lend','back'),
+  box(ta?'இந்த மாதப் பதிவுகள்':'Entries this month',...mon.filter(e=>TYPES[e.type]&&e.type!=='open').map(tx),!mon.length&&el('small',ta?'பதிவு இல்லை':'No entries')),
+  btn(ta?'‹ பின்செல்':'‹ Back',()=>go('home'),'back'))}
 function loanSections(all){
  const l=all.filter(e=>(LOAN.includes(e.type)||GIVE.includes(e.type))&&inPeriod(e.d)),x=all.filter(e=>LOAN.includes(e.type)||GIVE.includes(e.type));
  const by=(a,b)=>(a.who||'').localeCompare(b.who||'')||(a.l||'').localeCompare(b.l||'')||a.d.localeCompare(b.d);
@@ -817,6 +839,7 @@ paint=function(){_paint();if(!me)return;const S=$('screen');if(page==='report'){
  if(page==='add'&&step==='cat')S.append(btn(STAR?'✔ Done':'☆ Favorite',()=>{STAR=!STAR;render()}));
  if(page==='add'&&step==='form')easyForm(S);
  if(page==='vehicle')vehiclePage(S);
+ if(page==='member')memberPage(S);
  if(can('add'))for(const k of favs().filter(x=>x.startsWith('q:'))){const [,t,c]=k.split(':');if(!TYPES[t]||c&&!tree(t)[c])continue;const n=qName(k),i=n.indexOf(' ');$('foot').append(btn('',()=>qOpen(k),'qfav'));$('foot').lastChild.append(el('i',n.slice(0,i)),el('span',n.slice(i+1)))}
  extraButtons(S);
  if(page==='shop')shopPage(S);if(page==='milk'||page==='msale')milkPage(S);
