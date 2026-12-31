@@ -72,7 +72,7 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 .saveout,.savein{background:#e8590c!important;color:#fff!important;border-color:#e8590c!important;font-weight:700;font-size:16px}.savein{background:#1565c0!important;border-color:#1565c0!important}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v14</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v15</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -497,6 +497,26 @@ const chipRow=(list,cur,f)=>add(el('div',null,'chips'),...list.map(([k,l])=>btn(
 const table=(h,rows)=>{if(h[0]!=='S.No'){h=['S.No',...h];rows=rows.map((r,i)=>[i+1,...r])}const t=el('table');t.append(add(el('tr'),...h.map(x=>el('th',x))),...rows.map(r=>add(el('tr'),...r.map(v=>v instanceof Node?add(el('td'),v):el('td',v)))));return add(el('div',null,'wide'),t)};
 const del=(k,v)=>popup('Delete this?',()=>{commit({[k]:{...v,del:true}});render()},true);
 
+let LM='new';
+function months(l){const s=[...l].sort((a,b)=>a.d.localeCompare(b.d)),out=[];let bal=0;const end=[today().slice(0,7),s.at(-1).d.slice(0,7)].sort()[1];
+ for(let m=s[0].d.slice(0,7);m<=end;m=nextM(m)){const x=s.filter(e=>e.d.startsWith(m)),took=sum(x,'borrow'),paid=sum(x,'repay'),int=sum(x,'interest');bal+=took-paid;out.push({m,took,paid,int,bal})}return out}
+function payView(S,groups){
+ const M=m=>fmt(m+'-01',{month:'short',year:'numeric'}),now=today().slice(0,7),open=groups.filter(l=>sum(l,'borrow')-sum(l,'repay')>0);
+ if(!open.length)S.append(el('div',lang==='ta'?'கட்ட வேண்டிய கடன் இல்லை':'No loan is pending','big'));
+ for(const l of open){const e=l[0],rows=months(l),bal=rows.at(-1).bal,paidNow=rows.some(r=>r.m===now&&r.paid+r.int>0),ta=lang==='ta';
+  let gap=0;for(const r of [...rows].reverse()){if(r.paid+r.int)break;gap++}
+  const a=input(ta?'இப்போது கட்டும் அசல் ₹':'Paying now ₹ (principal)','','number'),it=input(ta?'வட்டி ₹':'Interest ₹','','number');let d=today();
+  const date=el('input');date.type='date';date.value=d;date.onchange=()=>d=date.value||today();
+  const save=()=>{const R_=Math.round(Number(a.value)*100)||0,I=free(e.l)?0:Math.round(Number(it.value)*100)||0;
+   if(R_<0||I<0||!(R_+I))return toast('Enter an amount');if(R_>bal)return toast('Only '+rs(bal)+' is due');
+   const o={},mk=(type,p)=>{if(p)o['e'+uid()]={type,p,d,u:me.id,who:e.who||'',c:TYPES[type][1],l:e.l,n:''}};mk('repay',R_);mk('interest',I);if(commit(o)){render();toast('✔ Saved')}};
+  const stat=(t,v)=>add(el('div'),el('small',t),el('b',v));
+  S.append(box(e.l+(e.who?' · '+e.who:''),
+   add(el('div',null,'stats'),stat(ta?'வாங்கியது':'Taken',rs(sum(l,'borrow'))),stat(ta?'கட்டியது':'Paid',rs(sum(l,'repay'))),stat(ta?'பாக்கி':'Balance',rs(bal)),stat(ta?'வட்டி':'Interest',rs(sum(l,'interest')))),
+   el('div',paidNow?(ta?'✔ இந்த மாதம் கட்டியாச்சு':'✔ Paid this month'):(ta?'⚠️ '+gap+' மாதமாகக் கட்டவில்லை':'⚠️ Not paid for '+gap+' month(s)'),paidNow?'big':'big bad'),
+   a,!free(e.l)&&it,date,btn(ta?'✔ கடன் திருப்பிக் கட்டு':'✔ Repay loan',save,'saveout'),
+   table([ta?'மாதம்':'Month',ta?'கட்டியது ₹':'Paid ₹',ta?'வட்டி ₹':'Interest ₹',ta?'பாக்கி ₹':'Balance ₹'],rows.map(r=>[M(r.m),r.paid?rs(r.paid):(ta?'கட்டவில்லை':'Not paid'),rs(r.int),rs(r.bal)]))))}
+}
 function loanPage(S,all){
  const mem=e=>!LT||e.who===LT,kindOk=n=>!LK||(LK==='free')===free(n);
  S.append(chipRow([['','All'],...names('fam').map(n=>[n,n])],LT,k=>{LT=k;LF={}}),chipRow([['','All'],['int','With interest'],['free','No interest']],LK,k=>{LK=k;LF={}}));
@@ -505,6 +525,8 @@ function loanPage(S,all){
  const bal=l=>sum(l,'borrow')-sum(l,'repay');
  LF.d=LF.d||today();const who=LF.who??LT;
  const mine=took.filter(e=>e.l===LF.l&&(e.who||'')===who),old=!!LF.sel&&mine.length>0,showAmt=!old||LF.more;
+ S.prepend(add(el('div',null,'g2'),btn(lang==='ta'?'🤝 கடன் பதிவு':'🤝 Loan entry',()=>{LM='new';render()},LM==='new'?'on':''),btn(lang==='ta'?'💵 கடன் திருப்பிக் கட்ட':'💵 Repay loan',()=>{LM='pay';render()},LM==='pay'?'on':'')));
+ if(LM==='pay')return payView(S,groups);
  const nm=input('Lender name (who gave the loan)',LF.l),a=input('Loan amount ₹',LF.a,'number'),r=input('Paying now ₹',LF.r,'number'),it=input('Interest now ₹',LF.i,'number');
  nm.oninput=()=>{LF.l=nm.value;LF.sel=false};a.oninput=()=>LF.a=a.value;r.oninput=()=>LF.r=r.value;it.oninput=()=>LF.i=it.value;
  const isFree=LF.free??(LF.l?free(LF.l):LK==='free');
@@ -674,6 +696,7 @@ function simpleReport(){
  if(k==='Loan'){const bal=(title,a,b,h1,h2,h3)=>table_(title,[H.n,H.who,h1,h2,h3],Object.values(group(all.filter(e=>e.type===a||e.type===b),e=>(e.who||'')+'|'+e.l)).map(x=>[x[0].l,x[0].who||'',P(sum(x,a)),P(sum(x,b)),P(sum(x,a)-sum(x,b))]),[2,3,4]);
   bal(Lg('Loan we must pay','நாம் கட்ட வேண்டிய கடன்'),'borrow','repay',Lg('Taken ₹','வாங்கியது ₹'),Lg('Paid ₹','கட்டியது ₹'),Lg('Balance ₹','பாக்கி ₹'));
   bal(Lg('Money we must get','நமக்கு வர வேண்டியது'),'lend','back',Lg('Given ₹','கொடுத்தது ₹'),Lg('Returned ₹','வந்தது ₹'),Lg('Balance ₹','பாக்கி ₹'));
+  for(const l of Object.values(group(all.filter(e=>LOAN.includes(e.type)),e=>(e.who||'')+'|'+e.l)))table_(l[0].l+(l[0].who?' - '+l[0].who:'')+' - '+Lg('month-wise repayment','மாத வாரியாகக் கட்டியது'),[Lg('Month','மாதம்'),Lg('Paid ₹','கட்டியது ₹'),Lg('Interest ₹','வட்டி ₹'),Lg('Balance ₹','பாக்கி ₹')],months(l).map(r=>[fmt(r.m+'-01',{month:'short',year:'numeric'}),P(r.paid),P(r.int),P(r.bal)]),[1,2]);
   table_(Lg('Date-wise entries','தேதி வாரியான பதிவுகள்'),[H.d,H.n,H.what,H.amt],cur.filter(e=>LOAN.includes(e.type)||GIVE.includes(e.type)).map(e=>[dmy(e.d),e.l,TYPES[e.type][1],P(paise(e))]))}
  if(k==='Chit'){table_(Lg('Chit position','சீட்டு நிலை'),[H.n,Lg('Paid ₹','கட்டியது ₹'),Lg('Received ₹','பெற்றது ₹'),Lg('Took','எடுத்தவர்'),Lg('Remaining','மீதி நபர்')],names('chits').map(c=>{const i=chitInfo()[c]||{},l=all.filter(e=>CHIT.includes(e.type)&&e.l===c),n=i.n||0,t=takenOf(i,l);return[c,P(sum(l,'chit')),P(sum(l,'chitin')),t,Math.max(0,n-t)]}),[1,2]);
   table_(Lg('Date-wise entries','தேதி வாரியான பதிவுகள்'),[H.d,H.n,H.what,H.amt],cur.filter(e=>CHIT.includes(e.type)).map(e=>[dmy(e.d),e.l,TYPES[e.type][1],P(paise(e))]))}
