@@ -67,7 +67,7 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 .dayed{border:2px solid #35a06f;border-radius:10px;padding:8px;margin:8px 0;display:grid;gap:8px}.cal small{font-size:9px;white-space:nowrap}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v6</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -79,7 +79,8 @@ const tile=(i,l,f)=>{const b=btn('',f,'tile');return add(b,el('i',i),l)};
 const input=(ph,val,type='text')=>{const i=el('input');i.placeholder=ph;i.type=type;i.value=val??'';if(type==='number'){i.inputMode='decimal';i.step='0.01'}return i};
 const EXP={
 'Grocery':['🛒','Rice,Dal,Cooking oil,Sugar / Salt,Spices,Soap / Cleaning'],
-'Vegetables & Milk':['🥦','Vegetables,Fruits,Milk,Meat / Fish,Eggs'],
+'Vegetables':['🥦','Vegetables,Fruits,Meat / Fish,Eggs'],
+'Milk':['🥛','Milk'],
 'Electricity bill':['💡','Home current bill,Motor current bill'],
 'Phone bill':['📱','Mobile recharge,Internet,TV / Cable'],
 'Gas':['🔥','Gas cylinder,Firewood'],
@@ -112,7 +113,7 @@ const dmy=s=>s.split('-').reverse().join('-'),day=s=>fmt(s,{weekday:'long'});
 const paise=e=>e.p??Math.round((e.a||0)*100);
 const rs=p=>(p<0?'-':'')+'₹'+(Math.abs(p)/100).toLocaleString('en-IN',{minimumFractionDigits:p%100?2:0,maximumFractionDigits:2});
 const sum=(l,...t)=>l.filter(e=>t.includes(e.type)).reduce((s,e)=>s+paise(e),0);
-const entries=()=>Object.entries(data).filter(([,e])=>e.type!=='acct'&&e.type!=='budget').map(([k,e])=>({...e,k}));
+const entries=()=>Object.entries(data).filter(([,e])=>e.type!=='acct'&&e.type!=='budget').map(([k,e])=>({...e,k,...(e.c==='Vegetables & Milk'&&{c:/milk|பால்/i.test(e.s||'')?'Milk':'Vegetables'})}));
 let only='';
 const live=()=>entries().filter(e=>!e.del&&(!only||e.who===only||e.u===only));
 const group=(l,f)=>l.reduce((o,e)=>((o[f(e)]=o[f(e)]||[]).push(e),o),Object.create(null));
@@ -202,7 +203,7 @@ function remPage(S){R.d=R.d||today();R.before=R.before??3;R.rep=R.rep||0;
   btn('✔ SAVE REMINDER',()=>{if(!R.title)return toast('Type what the reminder is for');if(commit({['rem_'+Date.now()]:{type:'budget',r:{...R}}})){R={};render();toast('✔ Reminder saved')}},'on')),...reminders().map(remCard))}
 function addScreen(S){
  const t=F.type,back=()=>btn('‹ Back',()=>next(step==='cat'?'type':F.cat?'cat':'type'),'back');
- const start=c=>{F.cat=c;F.item='';next('form')};
+ const start=c=>{if(t==='in'&&/milk|பால்/i.test(c))return go('msale');F.cat=c;F.item='';next('form')};
  if(step==='type')return S.append(box('What happened?',add(el('div',null,'g3'),...(can('loans')?[tile('🤝','Loan',()=>go('loans'))]:[]),...Object.entries(TYPES).filter(([k])=>!LOAN.includes(k)&&!CHIT.includes(k)&&(!LOAN.includes(k)&&!GIVE.includes(k)||can('loans'))&&(!CHIT.includes(k)||can('chit'))).map(([k,v])=>tile(v[0],v[1],()=>{F={d:today(),type:k};next(k==='out'||k==='in'?'cat':'form')})))));
  if(step==='cat')return add(S,box('For what?',add(el('div',null,'g3'),...Object.entries(tree(t)).map(([k,v])=>tile(delMode&&isCustom(t,k)?'🗑':v[0],k,()=>delMode?(isCustom(t,k)?askDel(k,()=>removeCustom(t,k)):toast('Only items you added can be deleted')):start(k))))),btn('‹ Back',()=>next('type'),'back'));
  const need=t==='out'||t==='in',amt=input('Amount ₹',F.amt,'number'),note=input('Details (optional)',F.n),qty=input('How many '+unitOf(F.item)+'?',F.q,'number');amt.style.fontSize='26px';
@@ -577,7 +578,7 @@ function milkPage(S){
    add(el('div',null,'nav'),btn('‹',()=>{MM=shift(MM+'-01',-1).slice(0,7);render()}),el('b',fmt(MM+'-01',{month:'long',year:'numeric'})),btn('›',()=>{MM=nextM(MM);render()})),
    el('small','Morning '+b.ml+' L = '+rs(Math.round(b.ml*rm*100))+' · Evening '+b.el+' L = '+rs(Math.round(b.el*re*100))+' · 1 day = '+rs(day)),total('Till today',done),total('Full month',rows),add(el('div',null,'row'),el('div',SALE?'Amount to receive (rounded)':'Amount to pay (rounded)'),el('b','₹'+pay),btn('✎',()=>popup('Amount ₹',v=>{const n=Number(v);if(!(n>=0))return toast('Enter numbers only');commit({[key]:{...rec,type:'budget',pay:n}});render()},false,pay),'mini'),rec.pay!=null&&btn('Auto',()=>{const r={...rec,type:'budget'};delete r.pay;commit({[key]:r});render()},'mini')),
    ed,cal,
-   btn(SALE?'✔ Save in income':'✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['e'+pf()+'_'+s.id+'_'+MM]:{type:SALE?'in':'out',p:Math.round(pay*100),d:done[done.length-1].d,u:me.id,who:s.who||'',c:SALE?'Milk sales':'Vegetables & Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),
+   btn(SALE?'✔ Save in income':'✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['e'+pf()+'_'+s.id+'_'+MM]:{type:SALE?'in':'out',p:Math.round(pay*100),d:done[done.length-1].d,u:me.id,who:s.who||'',c:SALE?'Milk sales':'Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),
    btn('📄 Report (PDF / Excel)',()=>{picked.clear();picked.add(SALE?'Milk sold':'Milk bought');RM='';go('report')})));
  }
  const F_={ml:s?.ml??0.25,el:s?.el??0.5},who=el('select');['',...names('fam')].forEach(n=>{const o=el('option',n||SALE?'Who collects?':'Who pays?');o.value=n;who.append(o)});who.value=s?.who||'';
@@ -586,7 +587,8 @@ function milkPage(S){
  const change=()=>{const o={},now=today().slice(0,7);for(let m=s.start||MM;m<now;m=nextM(m)){const k=pf()+'_'+s.id+'_'+m,r=data[k]||{type:'budget'};if(!r.r)o[k]={...r,r:{ml:s.ml,el:s.el,plm:s.plm??perL(s),ple:s.ple??perL(s)}}}
   o[pf()+'set']={type:'budget',list:sellers.map(x=>x.id===s.id?read(s.id):x)};commit(o);dm=de=null;render();toast('✔ Saved')};
  const addNew=()=>{const v=read(uid());if(sellers.some(x=>x.name.toLowerCase()===v.name.toLowerCase()))return toast('This name is already there');saveList([...sellers,v]);MS=v.id;render()};
- S.append(box(SALE?'🐄 Milk sales settings':'🥛 Milk settings',add(el('details'),el('summary','Change / add / delete'),name,who,el('small','Morning: litres and price'),add(el('div',null,'g2'),pickList(F_.ml,v=>F_.ml=v),am),el('small','Evening: litres and price'),add(el('div',null,'g2'),pickList(F_.el,v=>F_.el=v),ae),
+ const det=el('details');det.open=!s;
+ S.append(box(SALE?'🐄 Milk sales settings':'🥛 Milk settings',add(det,el('summary','Change / add / delete'),name,who,el('small','Morning: litres and price'),add(el('div',null,'g2'),pickList(F_.ml,v=>F_.ml=v),am),el('small','Evening: litres and price'),add(el('div',null,'g2'),pickList(F_.el,v=>F_.el=v),ae),
   s&&btn('✔ Save changes',change,'on'),btn(SALE?'➕ New customer':'➕ New seller',addNew),
   el('small','Litre sizes (tap to delete)'),add(el('div',null,'chips'),...mq().map(v=>btn(v+' L ✕',()=>{commit({milkq:{type:'budget',list:mq().filter(x=>x!==v)}});render()})),btn('➕ Litre',()=>popup('Litres (example 1/4 or 1.5)',v=>{const n=num(v);if(!(n>0))return toast('Enter numbers only');commit({milkq:{type:'budget',list:[...new Set([...mq(),n])]}});render()}))),
   ...sellers.map(x=>tick(gone,x.id,x.name+(x.who?' · '+x.who:''))),
@@ -613,8 +615,8 @@ function loanSections(all){
  return[list('Loan taken','borrow'),list('Loan repaid','repay'),pend('Loan balance (with interest)',false,'borrow','repay'),pend('Loan balance (no interest)',true,'borrow','repay'),list('Loan interest paid','interest'),list('Loan money given','lend'),list('Loan money returned','back'),pend('Loan to receive (with interest)',false,'lend','back'),pend('Loan to receive (no interest)',true,'lend','back')];
 }
 const _paint=paint;
-paint=function(){_paint();if(!me)return;const S=$('screen');SALE=page==='msale';if(page==='home'){const m=today().slice(0,7),out=entries().filter(e=>e.type==='out'&&!e.del&&e.c==='Vegetables & Milk'&&e.s!=='Milk'&&e.d.startsWith(m)),milk=sellersM().reduce((t,x)=>t+cost(milkMonth(x,m).rows.filter(r=>r.d<=today())),0),shopT=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&e.m===m).reduce((t,e)=>t+Math.round(e.q*e.rate*100),0),tile=(i,n,v,f)=>add(btn('',f,'mtile'),el('i',i),el('div',n),el('b',rs(v)+' ›'));
-  const at=['Money given pending','Family member loan pending'].map(t=>[...S.children].find(x=>x.textContent.startsWith(t))).find(Boolean),tb=box('This month',add(el('div',null,'g3'),tile('🥛','Milk',milk,()=>go('milk')),tile('🛒','Grocery',shopT,()=>go('shop')),tile('🥕','Vegetables',sum(out,'out'),()=>{go('add');F={type:'out',d:today(),c:'Vegetables & Milk'};next('form')})));at?at.after(tb):S.append(tb)}
+paint=function(){_paint();if(!me)return;const S=$('screen');SALE=page==='msale';if(page==='home'){const m=today().slice(0,7),out=entries().filter(e=>e.type==='out'&&!e.del&&e.c==='Vegetables'&&e.d.startsWith(m)),milk=sellersM().reduce((t,x)=>t+cost(milkMonth(x,m).rows.filter(r=>r.d<=today())),0),shopT=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&e.m===m).reduce((t,e)=>t+Math.round(e.q*e.rate*100),0),tile=(i,n,v,f)=>add(btn('',f,'mtile'),el('i',i),el('div',n),el('b',rs(v)+' ›'));
+  const at=['Money given pending','Family member loan pending'].map(t=>[...S.children].find(x=>x.textContent.startsWith(t))).find(Boolean),tb=box('This month',add(el('div',null,'g3'),tile('🥛','Milk',milk+sum(entries().filter(e=>!e.del&&e.type==='out'&&e.c==='Milk'&&!e.k.startsWith('emilk_')&&e.d.startsWith(m)),'out'),()=>go('milk')),tile('🛒','Grocery',shopT,()=>go('shop')),tile('🥕','Vegetables',sum(out,'out'),()=>{go('add');F={type:'out',d:today(),cat:'Vegetables'};next('form')})));at?at.after(tb):S.append(tb)}
  if(page==='shop')shopPage(S);if(page==='milk'||page==='msale')milkPage(S);
  if(page==='report')S.querySelector('.noprint')?.prepend(el('small','Family member'),chipRow([['','All'],...names('fam').map(n=>[n,n])],RM,k=>RM=k))};
 try{data=JSON.parse(localStorage.getItem('vk'))||tabCopy?.data||{};localStorage.setItem('vk_test','1');$('amsg').textContent='Data is saved in this browser. Take a backup often.'}catch(e){$('go').disabled=true;$('amsg').textContent='⚠️ Cannot read or save data this way. Open the file in Chrome from Downloads.'}
