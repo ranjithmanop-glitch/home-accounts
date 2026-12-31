@@ -1,5 +1,17 @@
-const C='home-accounts-v1';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','manifest.json','icon-192.png','icon-512.png'])))});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
- e.respondWith(fetch(e.request).then(r=>{if(r.ok){const x=r.clone();caches.open(C).then(c=>c.put(e.request,x))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
+// v10: always take the newest page from the internet; use the saved copy only when offline
+const CACHE='home-accounts-v10';
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);
+  await self.clients.claim();
+  for(const c of await self.clients.matchAll({type:'window'}))c.navigate(c.url).catch(()=>{});
+})()));
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  e.respondWith((async()=>{
+    const c=await caches.open(CACHE);
+    try{const n=await fetch(r.url,{cache:'no-store'});if(n.ok)c.put(r,n.clone());return n}
+    catch(x){return (await c.match(r))||Response.error()}
+  })());
+});

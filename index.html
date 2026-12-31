@@ -70,7 +70,7 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}.rgrid .tile{padding:6px 2px;margin:0;min-height:0;font-size:11px}.rgrid .tile i{font-size:20px;width:30px;height:30px;margin:0 auto 2px}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v9</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v10</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -645,7 +645,7 @@ function monthSections(){
   const rows=[];for(const x of sellersM()){if(RM&&x.who!==RM)continue;for(let m=x.start||now;m<=now;m=nextM(m)){const q=milkMonth(x,m),done=q.rows.filter(r=>r.d<=today());rows.push([M(m),x.name,litres(done),money(cost(done)),money(Math.round(q.rec.pay??cost(done)/100)*100)])}}
   out.push(['Monthly '+name,['Month','Name','Litres','Amount ₹','Rounded ₹'],rows])}
  SALE=was;return out}
-const TOPICS=[['Summary','📋','Summary','மொத்தக் கணக்கு'],['Expense','🔴','Spending','செலவு'],['Income','🟢','Income','வரவு'],['Loan','🤝','Loan','கடன்'],['Chit','🪙','Chit','சீட்டு'],['Milk purchase','🥛','Milk bought','பால் வாங்கியது'],['Milk sales','🐄','Milk sold','பால் விற்றது'],['Grocery','🛒','Grocery','மளிகை'],['Shop','📝','Shop list','கடைப் பட்டியல்'],['Family','👨‍👩‍👧','Family','குடும்பம்'],['All entries','📒','All entries','எல்லாப் பதிவுகள்']];
+const TOPICS=[['Summary','📋','Summary','மொத்தக் கணக்கு'],['Expense','🔴','Spending','செலவு'],['Income','🟢','Income','வரவு'],['Loan','🤝','Loan','கடன்'],['Chit','🪙','Chit','சீட்டு'],['Milk purchase','🥛','Milk bought','பால் வாங்கியது'],['Milk sales','🐄','Milk sold','பால் விற்றது'],['Grocery','🛒','Grocery','மளிகை'],['Shop','📝','Shop list','கடைப் பட்டியல்'],['Family','👨‍👩‍👧','Family','குடும்பம்'],['Items','🧺','Items','பொருள் வாரியாக'],['All entries','📒','All entries','எல்லாப் பதிவுகள்']];
 const Lg=(en,ta)=>lang==='ta'?ta:en;
 function topic(){const p=[...picked][0]||'Summary',m=p.startsWith('Monthly ');const k=m?p.slice(8):p;return{k:TOPICS.some(t=>t[0]===k)?k:'Summary',m}}
 function simpleReport(){
@@ -682,8 +682,12 @@ function simpleReport(){
   if(k==='Shop')table_(name,[Lg('Item','பொருள்'),Lg('Qty','அளவு'),Lg('Unit','யூனிட்')],g.map(e=>[e.name,e.q,e.un]));
   else for(const [mm,l] of Object.entries(group(g,e=>e.m)).sort())table_(name+' - '+fmt(mm+'-01',{month:'long',year:'numeric'}),[Lg('Item','பொருள்'),Lg('Qty','அளவு'),Lg('Rate ₹','விலை ₹'),H.amt],l.map(e=>[e.name,e.q+' '+e.un,e.rate,P(Math.round(e.q*e.rate*100))]),[3])}
  if(k==='Family')table_(name,[H.n,Lg('Income ₹','வரவு ₹'),Lg('Spending ₹','செலவு ₹')],Object.entries(group(cur.filter(e=>['in','out','interest'].includes(e.type)),member)).map(([n,l])=>[n,P(sum(l,'in')),P(sum(l,'out','interest'))]),[1,2]);
+ if(k==='Items'){const l=cur.filter(e=>e.type==='out'||e.type==='in');
+  for(const [type,title] of [['out',Lg('Items we spent on','செலவு - பொருள் வாரியாக')],['in',Lg('Items we earned from','வரவு - பொருள் வாரியாக')]])table_(title,[H.what,Lg('Qty','அளவு'),H.amt],Object.entries(group(l.filter(e=>e.type===type&&(!RI||(e.s||e.c)===RI)),e=>e.s||e.c)).map(([n,x])=>[n,Object.entries(group(x.filter(e=>e.q),e=>e.un)).map(([u,y])=>Math.round(y.reduce((a,e)=>a+e.q,0)*1000)/1000+' '+u).join(', '),P(x.reduce((a,e)=>a+paise(e),0))]),[2]);
+  if(RI)list(cell(RI),l.filter(e=>(e.s||e.c)===RI))}
  if(k==='All entries')table_(name,[H.d,H.what,H.who,Lg('Came in ₹','வரவு ₹'),Lg('Went out ₹','செலவு ₹')],cur.map(e=>[dmy(e.d),e.s||e.l||e.c,e.who||'',PLUS.includes(e.type)?P(paise(e)):'',PLUS.includes(e.type)?'':P(paise(e))]),[3,4]);
  return out}
+let RI='';
 const MONTHLY_KEYS=['Loan','Chit','Family','Grocery','Milk purchase','Milk sales'];
 function reportPage(S){
  const {k,m}=topic(),pick=x=>{picked.clear();picked.add(x);render()};
@@ -691,7 +695,7 @@ function reportPage(S){
  S.append(add(el('div',null,'noprint'),
   add(el('div',null,'rgrid'),...TOPICS.map(t=>add(btn('',()=>pick(t[0]),'tile'+(k===t[0]?' rsel':'')),el('i',t[1]),Lg(t[2],t[3])))),
   MONTHLY_KEYS.includes(k)&&add(el('div',null,'g2'),btn(Lg('Date-wise','தேதி வாரியாக'),()=>pick(k),m?'':'on'),btn(Lg('Month-wise','மாத வாரியாக'),()=>pick('Monthly '+k),m?'on':'')),
-  chipRow([['',Lg('Everyone','எல்லோரும்')],...names('fam').map(n=>[n,n])],RM,x=>RM=x),!m&&periodBar(),
+  k==='Items'&&chipRow([['',Lg('All items','எல்லாப் பொருட்கள்')],...[...new Set(live().filter(e=>e.type==='out'||e.type==='in').map(e=>e.s||e.c))].map(n=>[n,n])],RI,x=>RI=x),chipRow([['',Lg('Everyone','எல்லோரும்')],...names('fam').map(n=>[n,n])],RM,x=>RM=x),!m&&periodBar(),
   add(el('div',null,'g3'),btn('🖨 Print',()=>print()),btn('📄 PDF',()=>download(pdfBlob(),fileName('pdf'))),btn('📗 Excel',()=>download(new Blob(xlsx(),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName('xlsx'))))));
  const tables=report();if(!tables.length)S.append(el('div',Lg('No entries for this period','இந்தக் காலத்தில் பதிவு இல்லை'),'big'));
  for(const [t,h,r] of tables){const tb=el('table',null,'rtab');tb.append(add(el('tr'),...h.map(x=>el('th',x))),...r.map(row=>add(el('tr',null,row[0]===''?'tot':''),...row.map(v=>el('td',v&&typeof v==='object'?rs2(v.m):String(v??''),v&&typeof v==='object'?'num':'')))));S.append(box(t,add(el('div',null,'wide'),tb)))}}
@@ -713,7 +717,7 @@ const keepTab=()=>{window.name=JSON.stringify({vk:{id:me?.id,page,data}})};addEv
 {const id=localStorage.getItem('vk_me')||tabCopy?.id,a=id&&data['acct_'+id];if(a)enter(id,a,localStorage.getItem('vk_page')||'home')}
 navigator.storage?.persist?.();recover();
 addEventListener('storage',e=>{if(e.key==='vk'&&e.newValue){data=newer(data,JSON.parse(e.newValue));if(page!=='add')render()}});
-if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);navigator.serviceWorker?.register('sw.js')}
+if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).then(r=>r.update())}
 let cloud=null,cstate='',syncing=false,again=false,timer;
 try{cloud=JSON.parse(localStorage.getItem('vk_cloud'))}catch(e){}
 const badge=()=>{const t=!cloud?'☁ Cloud: not connected':cstate==='ok'?'☁ Synced ✅':cstate==='busy'?'☁ Syncing…':'☁ Not synced ⚠️';$('cloudA').textContent=t;$('cloudH').textContent=!cloud?'☁':cstate==='ok'?'☁✅':cstate==='busy'?'☁…':'☁⚠️'};
