@@ -72,7 +72,7 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 .saveout,.savein{background:#e8590c!important;color:#fff!important;border-color:#e8590c!important;font-weight:700;font-size:16px}.savein{background:#1565c0!important;border-color:#1565c0!important}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v15</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v16</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -533,13 +533,13 @@ function loanPage(S,all){
  const save=()=>{const l=nm.value.trim();if(!l)return toast('Type the lender name');const P=x=>showAmt||x!==a?Math.round(Number(x.value)*100)||0:0,A=P(a),R_=P(r),I=isFree?0:P(it);
   const due=bal(all.filter(e=>LOAN.includes(e.type)&&e.l===l&&(e.who||'')===who));
   if(A<0||R_<0||I<0||!(A+R_+I))return toast('Enter an amount');if(R_>due+A)return toast('Only '+rs(due+A)+' is due');
-  const o={},mk=(type,p)=>{if(p)o['e'+uid()]={type,p,d:LF.d,u:me.id,who,c:TYPES[type][1],l,n:''}};mk('borrow',A);mk('repay',R_);mk('interest',I);
+  const o={},mk=(type,p)=>{if(p)o['e'+uid()]={type,p,d:LF.d,u:me.id,who,c:TYPES[type][1],l,n:''}};mk('borrow',A);for(const k in o)o[k].cash=LF.cash!==false;mk('repay',R_);mk('interest',I);
   saveName('other',l);commit({noint:{type:'budget',map:{...noInt(),[l.toLowerCase()]:isFree}}});if(commit(o)){LF={};render();toast('✔ Loan saved')}};
  S.append(box('🤝 Loan entry'+(who?' · '+who:''),
   !LT&&el('small','Family member'),!LT&&chips(names('fam'),who,n=>{LF.who=who===n?'':n;render()},'fam'),
   nm,old&&el('div','Balance to pay: '+rs(bal(mine)),'big'),
   chipRow([[false,'With interest'],[true,'No interest']],isFree,k=>LF.free=k),
-  showAmt?a:btn('➕ New loan amount',()=>{LF.more=true;render()}),r,!isFree&&it,dateBtn('Date',LF.d,d=>{LF.d=d;render()}),btn('✔ SAVE',save,'on')));
+  showAmt&&chipRow([[true,lang==='ta'?'💵 புதிய கடன் (பணம் கையில் வந்தது)':'💵 New loan (cash received)'],[false,lang==='ta'?'📜 பழைய கடன்':'📜 Old loan']],LF.cash!==false,k=>LF.cash=k),showAmt?a:btn('➕ New loan amount',()=>{LF.more=true;render()}),r,!isFree&&it,dateBtn('Date',LF.d,d=>{LF.d=d;render()}),btn('✔ SAVE',save,'on')));
  S.append(box('Loans taken',table(['Name','Member','Taken ₹','Paid ₹','Balance ₹','Interest ₹'],groups.map(l=>{const e=l[0];return[btn(e.l,()=>{LF={l:e.l,who:e.who||'',sel:true};render();scrollTo(0,0)},'mini'),e.who||'',rs(sum(l,'borrow')),rs(sum(l,'repay')),rs(bal(l)),rs(sum(l,'interest'))]})),
   ...groups.map(l=>add(el('details'),el('summary',l[0].l+' '+(l[0].who||'')),table(['Date','Type','Amount ₹','',''],[...l].sort((x,y)=>x.d.localeCompare(y.d)).map(e=>[dmy(e.d),TYPES[e.type][1],rs(paise(e)),can('edit')?btn('✎',()=>edit(e),'mini'):'',can('edit')?btn('✕',()=>del(e.k,data[e.k]),'mini'):'']))))));
  const give=(type,l,w)=>{go('add');F={type,d:today(),l,who:w};next('form')};
@@ -567,7 +567,8 @@ function shopPage(S){
 }
 
 let MM='',MS='';
-const leftOf=l=>Math.max(0,sum(l,'in','back','chitin')-sum(l,'out','interest','repay','chit','lend'));
+const cashBorrow=l=>l.filter(e=>e.type==='borrow'&&(e.cash??(()=>{const same=t=>l.filter(x=>x.type===t&&x.l===e.l&&(x.who||'')===(e.who||'')&&x.d.slice(0,7)===e.d.slice(0,7)).reduce((a,x)=>a+x.p,0);return same('repay')>=same('borrow')})())).reduce((a,e)=>a+e.p,0);
+const leftOf=l=>Math.max(0,cashBorrow(l)+sum(l,'in','back','chitin')-sum(l,'out','interest','repay','chit','lend'));
 const mq=()=>cfg('milkq').list||[0.25,0.5,1,1.5,2];
 const num=v=>{const [a,b]=String(v).split('/');return b?Number(a)/Number(b):Number(a)};
 const nextM=m=>shift(m+'-01',1).slice(0,7);
@@ -684,7 +685,7 @@ function simpleReport(){
   return r.map(withTotal).map(([t,h,rows])=>[name+' - '+Lg('month-wise','மாதவாரி'),h.map(x=>tr(x)),rows.map(x=>x.map(cell))])}
  if(k==='Summary'){
   const rows=(list)=>list.filter(x=>x[1]).map(([a,v])=>[a,P(v)]);
-  const came=[[Lg('Income','வருமானம்'),sum(cur,'in')],[Lg('Money returned to us','திரும்பி வந்த பணம்'),sum(cur,'back')],[Lg('Chit received','சீட்டு பெற்றது'),sum(cur,'chitin')]];
+  const came=[[Lg('Income','வருமானம்'),sum(cur,'in')],[Lg('Money returned to us','திரும்பி வந்த பணம்'),sum(cur,'back')],[Lg('Chit received','சீட்டு பெற்றது'),sum(cur,'chitin')],[Lg('New loan received','புதிதாக வாங்கிய கடன்'),cashBorrow(cur)]];
   const went=[[Lg('Spending','செலவு'),sum(cur,'out')],[Lg('Interest paid','கட்டிய வட்டி'),sum(cur,'interest')],[Lg('Loan repaid','அடைத்த கடன்'),sum(cur,'repay')],[Lg('Chit paid','கட்டிய சீட்டு'),sum(cur,'chit')],[Lg('Money we lent','கடன் கொடுத்தது'),sum(cur,'lend')]];
   table_(Lg('Money came in','வந்த பணம்'),[H.what,H.amt],rows(came),[1]);
   table_(Lg('Money went out','போன பணம்'),[H.what,H.amt],rows(went),[1]);
@@ -732,8 +733,15 @@ function loanSections(all){
  const pend=(title,f,a,b)=>[title,['Last date','Family member','Name','Amount ₹'],Object.values(group(x.filter(e=>(e.type===a||e.type===b)&&free(e.l)===f),e=>(e.who||'')+'|'+e.l)).sort((p,q)=>by(p[0],q[0])).map(g=>[dmy(g.map(e=>e.d).sort().pop()),member(g[0]),g[0].l,money(sum(g,a)-sum(g,b))])];
  return[list('Loan taken','borrow'),list('Loan repaid','repay'),pend('Loan balance (with interest)',false,'borrow','repay'),pend('Loan balance (no interest)',true,'borrow','repay'),list('Loan interest paid','interest'),list('Loan money given','lend'),list('Loan money returned','back'),pend('Loan to receive (with interest)',false,'lend','back'),pend('Loan to receive (no interest)',true,'lend','back')];
 }
+const idleMin=()=>cfg('idle').min||2,expired=()=>Date.now()-Number(localStorage.getItem('vk_act')||0)>idleMin()*60000;
+const idleCheck=()=>{if(me&&expired()){document.querySelectorAll('dialog[open]').forEach(d=>d.close());logout();toast(lang==='ta'?'நேரம் முடிந்தது. மீண்டும் உள்நுழையவும்':'Time over. Please log in again')}};
+const touched=()=>{idleCheck();localStorage.setItem('vk_act',Date.now())};
+['pointerdown','keydown','input','touchmove','wheel'].forEach(n=>addEventListener(n,touched,true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});setInterval(idleCheck,5000);
 const _paint=paint;
-paint=function(){_paint();if(!me)return;const S=$('screen');if(page==='report'){reportPage(S);return}SALE=page==='msale';if(page==='home'&&can('home'))homeBox(S);
+paint=function(){_paint();if(!me)return;const S=$('screen');if(page==='report'){reportPage(S);return}
+ if(page==='more'&&isAdmin()){const sel=el('select');[1,2,5,10,15,30,60].forEach(n=>{const o=el('option',n+(lang==='ta'?' நிமிடம்':' minutes'));o.value=n;sel.append(o)});sel.value=idleMin();sel.onchange=()=>{commit({idle:{type:'budget',min:Number(sel.value)}});toast('✔ Saved')};
+  S.prepend(box(lang==='ta'?'⏱ தானாக வெளியேறும் நேரம்':'⏱ Auto log out after',sel))}SALE=page==='msale';if(page==='home'&&can('home'))homeBox(S);
  if(page==='add'&&step==='type')screensBox(S);
  extraButtons(S);
  if(page==='shop')shopPage(S);if(page==='milk'||page==='msale')milkPage(S);
@@ -768,4 +776,5 @@ function cloudForm(){if(cloud){sync();return toast(cstate==='err'?'Check interne
   try{const j=await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+key,JSON.stringify({email,password:pw,returnSecureToken:true}));cloud={db:db.replace(/\/+$/,''),key,ref:j.refreshToken,tok:j.idToken,exp:Date.now()+(j.expiresIn-60)*1000};saveCloud();o.remove();await sync();toast(cstate==='ok'?'✔ Cloud connected':'Signed in, but the database refused. Check the rules.')}catch(e){toast('Could not connect: '+e.message)}},'on'))));document.body.append(o)}
 $('cloudA').onclick=$('cloudH').onclick=cloudForm;
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(!document.hidden)sync()},300000);badge();sync();
+idleCheck();
 </script></body></html>
