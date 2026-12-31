@@ -68,9 +68,11 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 #screen>*{counter-reset:sn}#screen .row>:first-child::before{counter-increment:sn;content:counter(sn) '. '}
 .rtab{width:100%;border-collapse:collapse;font-size:13px}.rtab th{background:#1f7a55;color:#fff;padding:7px 4px;text-align:left}.rtab td{border-bottom:1px solid var(--ln);padding:8px 4px!important}.rtab .num{text-align:right;white-space:nowrap}.rtab .tot td{background:#fff3c4;color:#111;font-weight:700;font-size:14px}.rsel{outline:3px solid #1f7a55;background:#d6f2e4;color:#111}
 .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}.rgrid .tile{padding:6px 2px;margin:0;min-height:0;font-size:11px}.rgrid .tile i{font-size:20px;width:30px;height:30px;margin:0 auto 2px}
+.farm{border-radius:16px;overflow:hidden;margin:8px 0;box-shadow:0 3px 10px #0002}.farm svg{display:block;width:100%;height:auto;max-height:200px}.kgrid .kpi{border-radius:16px;border-left:5px solid #35a06f}.kgrid .kpi.neg{border-left-color:#d9534f}.mtile{border-radius:14px;box-shadow:0 2px 6px #0001}
+.saveout,.savein{background:#e8590c!important;color:#fff!important;border-color:#e8590c!important;font-weight:700;font-size:16px}.savein{background:#1565c0!important;border-color:#1565c0!important}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v10</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡🐄🌴 Home Accounts v13</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -543,7 +545,7 @@ function shopPage(S){
 }
 
 let MM='',MS='';
-const leftOf=l=>Math.max(0,sum(l,'in','back','chitin')-sum(l,'out','interest','repay','chit'));
+const leftOf=l=>Math.max(0,sum(l,'in','back','chitin')-sum(l,'out','interest','repay','chit','lend'));
 const mq=()=>cfg('milkq').list||[0.25,0.5,1,1.5,2];
 const num=v=>{const [a,b]=String(v).split('/');return b?Number(a)/Number(b):Number(a)};
 const nextM=m=>shift(m+'-01',1).slice(0,7);
@@ -574,16 +576,16 @@ function milkPage(S){
   rows.forEach(x=>{const c=el('button',null,(days.has(x.d)?'sel':'')+(x.a+x.e?'':' no'));c.append(el('b',Number(x.d.slice(8))),el('small','☀ '+(x.a||'✕')),el('small','🌙 '+(x.e||'✕')));c.onclick=()=>{days.clear();days.add(x.d);render()};cal.append(c)});
   const sx=rows.find(x=>days.has(x.d)),ed=el('div',null,'dayed');
   if(sx){const set=(k,v)=>{const r={...rec,type:'budget',q:{...rec.q,[sx.d+k]:v}};delete r.pay;commit({[key]:r});render()};
-   const part=(label,k,v,rate,def)=>add(el('div'),el('b',label+' · '+rs(Math.round(v*rate*100))),add(el('div',null,'g2'),pickList(v,n=>set(k,n)),v?btn('✕ Not bought',()=>set(k,0)):btn('✔ Bought',()=>set(k,def||mq()[0]))));
+   const part=(label,k,v,rate,def)=>add(el('div'),el('b',label+' · '+rs(Math.round(v*rate*100))),add(el('div',null,'g2'),pickList(v,n=>set(k,n)),v?btn('❌ Not bought',()=>set(k,0)):btn('✔ Bought',()=>set(k,def||mq()[0]))));
    ed.append(el('b',dmy(sx.d)+' · '+rs(sx.p)),part('☀ Morning','m',sx.a,b.plm??perL(b),b.ml),part('🌙 Evening','e',sx.e,b.ple??perL(b),b.el))}
   else ed.append(el('small','Tap a date to change morning or evening'));
   const total=(t,r)=>add(el('div',null,'row'),el('div',t),el('b',litres(r)+' L · '+rs(cost(r))));
   const rm=b.plm??perL(b),re=b.ple??perL(b),day=Math.round((b.ml*rm+b.el*re)*100),pay=rec.pay??Math.round(cost(done)/100);
   S.append(chipRow(sellers.map(x=>[x.id,x.name]),s.id,k=>MS=k),box(s.name+(s.who?' · '+s.who:''),
    add(el('div',null,'nav'),btn('‹',()=>{MM=shift(MM+'-01',-1).slice(0,7);render()}),el('b',fmt(MM+'-01',{month:'long',year:'numeric'})),btn('›',()=>{MM=nextM(MM);render()})),
-   el('small','Morning '+b.ml+' L = '+rs(Math.round(b.ml*rm*100))+' · Evening '+b.el+' L = '+rs(Math.round(b.el*re*100))+' · 1 day = '+rs(day)),total('Till today',done),total('Full month',rows),add(el('div',null,'row'),el('div',SALE?'Amount to receive (rounded)':'Amount to pay (rounded)'),el('b','₹'+pay),btn('✎',()=>popup('Amount ₹',v=>{const n=Number(v);if(!(n>=0))return toast('Enter numbers only');commit({[key]:{...rec,type:'budget',pay:n}});render()},false,pay),'mini'),rec.pay!=null&&btn('Auto',()=>{const r={...rec,type:'budget'};delete r.pay;commit({[key]:r});render()},'mini')),
+   el('small','Morning '+b.ml+' L = '+rs(Math.round(b.ml*rm*100))+' · Evening '+b.el+' L = '+rs(Math.round(b.el*re*100))+' · 1 day = '+rs(day)),total('Till today',done),total('Full month',rows),add(el('div',null,'row'),el('div',SALE?'Amount to receive (rounded)':'Amount to pay (rounded)'),el('b','₹'+pay),btn('🖊',()=>popup('Amount ₹',v=>{const n=Number(v);if(!(n>=0))return toast('Enter numbers only');commit({[key]:{...rec,type:'budget',pay:n}});render()},false,pay),'mini'),rec.pay!=null&&btn('Auto',()=>{const r={...rec,type:'budget'};delete r.pay;commit({[key]:r});render()},'mini')),
    ed,cal,
-   btn(SALE?'✔ Save in income':'✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['e'+pf()+'_'+s.id+'_'+MM]:{type:SALE?'in':'out',p:Math.round(pay*100),d:done[done.length-1].d,u:me.id,who:s.who||'',c:SALE?'Milk sales':'Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),
+   Object.assign(btn(SALE?'✔ Save in income':'✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['e'+pf()+'_'+s.id+'_'+MM]:{type:SALE?'in':'out',p:Math.round(pay*100),d:done[done.length-1].d,u:me.id,who:s.who||'',c:SALE?'Milk sales':'Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),{className:SALE?'savein':'saveout'}),
    btn('📄 Report (PDF / Excel)',()=>{picked.clear();picked.add(SALE?'Milk sales':'Milk purchase');RM='';go('report')})));
  }
  const F_={ml:s?.ml??0.25,el:s?.el??0.5},who=el('select');['',...names('fam')].forEach(n=>{const o=el('option',n||SALE?'Who collects?':'Who pays?');o.value=n;who.append(o)});who.value=s?.who||'';
@@ -618,7 +620,9 @@ const inSide=k=>!FAV.some(f=>f[0]===k)||!can('add')||favs().includes(k);
 function screensBox(S){
  const mine=favs(),list=FAV.filter(f=>!f[3]||can(f[3]));
  S.append(box('Screens',add(el('div',null,'g3'),...list.map(f=>add(el('div'),tile(f[1],f[2],()=>go(f[0])),btn(mine.includes(f[0])?'★ Favorite':'☆ Favorite',()=>{commit({['fav_'+me.id]:{type:'budget',list:mine.includes(f[0])?mine.filter(x=>x!==f[0]):[...mine,f[0]]}});render()},mine.includes(f[0])?'mini on':'mini'))))))}
+const FARM='<svg viewBox="0 0 360 140" role="img" aria-label="farm house" preserveAspectRatio="xMidYMid slice"><rect width="360" height="140" fill="#bfe6f7"/><circle cx="318" cy="28" r="15" fill="#ffc93c"/><path d="M0 82Q70 48 150 80T360 70V140H0Z" fill="#8fcf7a"/><path d="M0 94H360V140H0Z" fill="#6cbb4a"/><g stroke="#e4d35a" stroke-width="3" fill="none"><path d="M180 96L120 140M205 96L175 140M230 96L230 140M255 96L285 140M280 96L340 140M305 96L360 126"/></g><g transform="translate(34,108) scale(1)"><path d="M-3 0C0-25 2-45 8-62L13-60C8-42 5-22 5 0Z" fill="#8a5a2b"/><g fill="#1f7a3d"><path d="M10-62Q-14-78-32-58Q-12-68 10-60Z"/><path d="M10-62Q34-80 50-56Q32-68 10-60Z"/><path d="M10-63Q-8-94-28-84Q-8-84 9-60Z"/><path d="M10-63Q28-96 46-84Q28-84 11-60Z"/></g><circle cx="8" cy="-57" r="4" fill="#6b8e23"/><circle cx="15" cy="-56" r="4" fill="#6b8e23"/></g><g transform="translate(318,102) scale(0.85)"><path d="M-3 0C0-25 2-45 8-62L13-60C8-42 5-22 5 0Z" fill="#8a5a2b"/><g fill="#1f7a3d"><path d="M10-62Q-14-78-32-58Q-12-68 10-60Z"/><path d="M10-62Q34-80 50-56Q32-68 10-60Z"/><path d="M10-63Q-8-94-28-84Q-8-84 9-60Z"/><path d="M10-63Q28-96 46-84Q28-84 11-60Z"/></g><circle cx="8" cy="-57" r="4" fill="#6b8e23"/><circle cx="15" cy="-56" r="4" fill="#6b8e23"/></g><g transform="translate(345,112) scale(0.65)"><path d="M-3 0C0-25 2-45 8-62L13-60C8-42 5-22 5 0Z" fill="#8a5a2b"/><g fill="#1f7a3d"><path d="M10-62Q-14-78-32-58Q-12-68 10-60Z"/><path d="M10-62Q34-80 50-56Q32-68 10-60Z"/><path d="M10-63Q-8-94-28-84Q-8-84 9-60Z"/><path d="M10-63Q28-96 46-84Q28-84 11-60Z"/></g><circle cx="8" cy="-57" r="4" fill="#6b8e23"/><circle cx="15" cy="-56" r="4" fill="#6b8e23"/></g><path d="M72 74H138V116H72Z" fill="#fff3d6"/><path d="M62 78L105 46L148 78Z" fill="#c4472f"/><path d="M96 90H114V116H96Z" fill="#7a4a21"/><path d="M78 85H90V97H78ZM120 85H132V97H120Z" fill="#4a90b8"/><g transform="translate(182,84)"><path d="M8 24V40M18 24V40M40 24V40M50 24V40" stroke="#5b4636" stroke-width="4"/><rect x="4" y="6" width="52" height="24" rx="11" fill="#fff"/><path d="M16 8q12 2 8 12q-12 4-8-12M40 16q12-4 14 8q-12 8-14-8" fill="#5b4636"/><path d="M54 6L70 2L74 18Q68 26 60 20Z" fill="#fff"/><ellipse cx="69" cy="19" rx="7" ry="5" fill="#f2b8a2"/><path d="M58 4L54-4M68 2L73-5" stroke="#8a5a2b" stroke-width="3"/><circle cx="63" cy="9" r="1.8" fill="#222"/><path d="M4 12Q-6 18-3 32" stroke="#5b4636" stroke-width="2" fill="none"/></g></svg>';
 function homeBox(S){
+ const banner=el('div',null,'farm');banner.innerHTML=FARM;const hd=S.querySelector('.dhead');hd?hd.after(banner):S.prepend(banner);
  const m=today().slice(0,7),all=live(),kid=(i,n,v,f)=>add(btn('',f,'mtile'),el('i',i),el('div',n),el('b',rs(v)+' ›'));
  const loans=all.filter(e=>e.type==='borrow'||e.type==='repay'),who=[...new Set([...names('fam'),...loans.map(member)])],gv=all.filter(e=>GIVE.includes(e.type)),boxes=[];
  if(who.length)boxes.push(box('Family member loan pending',add(el('div',null,'g3'),...who.map(n=>{const l=loans.filter(e=>member(e)===n);return kid(n[0].toUpperCase(),n,sum(l,'borrow')-sum(l,'repay'),()=>{pname=n;go('person')})}))));
@@ -660,7 +664,7 @@ function simpleReport(){
  if(k==='Summary'){
   const rows=(list)=>list.filter(x=>x[1]).map(([a,v])=>[a,P(v)]);
   const came=[[Lg('Income','வருமானம்'),sum(cur,'in')],[Lg('Money returned to us','திரும்பி வந்த பணம்'),sum(cur,'back')],[Lg('Chit received','சீட்டு பெற்றது'),sum(cur,'chitin')]];
-  const went=[[Lg('Spending','செலவு'),sum(cur,'out')],[Lg('Interest paid','கட்டிய வட்டி'),sum(cur,'interest')],[Lg('Loan repaid','அடைத்த கடன்'),sum(cur,'repay')],[Lg('Chit paid','கட்டிய சீட்டு'),sum(cur,'chit')]];
+  const went=[[Lg('Spending','செலவு'),sum(cur,'out')],[Lg('Interest paid','கட்டிய வட்டி'),sum(cur,'interest')],[Lg('Loan repaid','அடைத்த கடன்'),sum(cur,'repay')],[Lg('Chit paid','கட்டிய சீட்டு'),sum(cur,'chit')],[Lg('Money we lent','கடன் கொடுத்தது'),sum(cur,'lend')]];
   table_(Lg('Money came in','வந்த பணம்'),[H.what,H.amt],rows(came),[1]);
   table_(Lg('Money went out','போன பணம்'),[H.what,H.amt],rows(went),[1]);
   table_(Lg('Today’s position','இப்போதைய நிலை'),[H.what,H.amt],[[Lg('Money left','கையில் மீதி'),P(leftOf(cur))],[Lg('Loan we must pay','நாம் கட்ட வேண்டிய கடன்'),P(sum(all,'borrow')-sum(all,'repay'))],[Lg('Money we must get','நமக்கு வர வேண்டியது'),P(sum(all,'lend')-sum(all,'back'))]])}
