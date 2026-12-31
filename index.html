@@ -63,6 +63,7 @@ section{padding:12px;border-radius:14px;margin-bottom:10px}
 #screen section table{font-size:11px}#screen section th,#screen section td{padding:5px 4px}.stats:has(>div:nth-child(4):last-child){grid-template-columns:1fr 1fr}
 .mini{width:auto;margin:0;padding:3px 8px;font-size:12px}td{padding:5px 6px!important}details table{font-size:11px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0}.cal button{width:auto;margin:0;padding:4px 0;min-width:0;font-size:12px;display:flex;flex-direction:column;align-items:center}.cal .sel{outline:3px solid #2e9e6b;background:#d6f2e4}.cal .no{color:#c33}.pick{display:flex;gap:6px;align-items:center}.pick input{width:18px;height:18px;margin:0}
+.topx{display:grid;grid-template-columns:1fr 1fr;gap:6px}.topx>div{border:1px solid var(--ln);border-radius:10px;padding:6px}.topx small,.topx b{display:block;font-size:12px}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
 <div id="app" hidden><header class="noprint"><b>🏡 Home Accounts</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
@@ -256,7 +257,7 @@ const isTotal=r=>/^((GRAND )?TOTAL|BALANCE|மொத்தம்|ஒட்டு
 const isRed=(v,h)=>v.r||v.m<0||v.m>0&&/^(Over|வரம்பு மீறல்)/.test(h);
 const rs2=p=>(p<0?'-':'')+'₹'+(Math.abs(p)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function withTotal([t,h,r]){
- if(t==='Summary'||t==='Shop list'||!r.length)return[t,h,r];
+ if(t==='Summary'||t==='Shop list'||t==='Chit status'||!r.length)return[t,h,r];
  const total=(label,rows)=>h.map((x,i)=>i===0?label:x.includes('₹')&&!/Monthly|Limit/.test(x)?money(rows.reduce((a,c)=>a+(c[i]?.m||0),0)):'');
  if(t==='Expense by category')return[t,h,[...r,total('GRAND TOTAL',r.filter(x=>x[1]==='TOTAL'))]];
  if(t==='Loans - every entry')return[t,h,[...r,...Object.entries(group(r,x=>x[2])).map(([k,l])=>total('TOTAL '+k,l))]];
@@ -360,7 +361,7 @@ function paint(){
  if(!me)return;if(data['acct_'+me.id]?.off)return logout();
  if((page==='users'&&!isAdmin())||(!['home','users','cash','person','items','shop','milk'].includes(page)&&!can(page))||(['cash','person'].includes(page)&&!can('home'))||(page==='items'&&!isAdmin()))page='home';
  $('hbk').hidden=!can('more');const S=$('screen'),all=live();S.replaceChildren();
- $('foot').replaceChildren(...[['home','🏠 Dashboard'],['add','➕ Add'],['loans','🤝 Loans'],['chit','🪙 Chit'],['family','👨‍👩‍👧 Family'],['shop','🛒 Grocery'],['milk','🥛 Milk'],['remind','🔔 Remind'],['report','📊 Report'],['list','📒 Entries'],['more','⚙ More'],['items','🧺 Items'],['users','👥 Users']].filter(([k])=>k==='home'||k==='shop'||k==='milk'||(k==='users'||k==='items'?isAdmin():can(k))).map(([k,l])=>(()=>{const b=btn('',()=>{if(k==='report'){picked.clear();RM=''}go(k)},k===page?'on':''),x=l.indexOf(' ');return add(b,el('i',l.slice(0,x)),l.slice(x+1))})()));
+ $('foot').replaceChildren(...[['home','🏠 Dashboard'],['add','➕ Add'],['loans','🤝 Loans'],['chit','🪙 Chit'],['family','👨‍👩‍👧 Family'],['shop','🛒 Grocery'],['milk','🥛 Milk'],['remind','🔔 Remind'],['report','📊 Report'],['list','📒 Entries'],['more','⚙ More'],['items','🧺 Items'],['users','👥 Users']].filter(([k])=>k==='home'||k==='shop'||k==='milk'||(k==='users'||k==='items'?isAdmin():can(k))).map(([k,l])=>(()=>{const b=btn('',()=>{if(k==='report'){picked.clear();RM='';gone.clear()}go(k)},k===page?'on':''),x=l.indexOf(' ');return add(b,el('i',l.slice(0,x)),l.slice(x+1))})()));
  if(page==='home'&&!can('home')){S.append(box('Hello, '+me.name,can('add')&&btn('➕ NEW ENTRY',()=>go('add'),'on'),!can('add')&&el('small','Choose a screen from the menu.')))}
  else if(page==='home'){
   const now=today(),m=all.filter(e=>e.d.startsWith(now.slice(0,7))),inc=sum(m,'in'),exp=sum(m,'out','interest');
@@ -375,7 +376,7 @@ function paint(){
   if(who.length)S.append(box('Family member loan pending',add(el('div',null,'g3'),...who.map(n=>{const l=loans.filter(e=>member(e)===n),d=sum(l,'borrow')-sum(l,'repay');return add(btn('',()=>{pname=n;go('person')},'mtile'+(d>0?' due':'')),el('i',n[0].toUpperCase()),el('div',n),el('b',rs(d)+' ›'))}))));
    const gv=all.filter(e=>GIVE.includes(e.type));if(gv.length)S.append(box('Money given pending',add(el('div',null,'g3'),...Object.entries(group(gv,member)).map(([n,l])=>add(btn('',()=>{LT=n==='Not named'?'':n;go('loans')},'mtile'),el('i',n[0].toUpperCase()),el('div',n),el('b',rs(sum(l,'lend')-sum(l,'back'))+' ›'))))));
   const cats=Object.entries(group(m.filter(e=>e.type==='out'||e.type==='interest'),e=>e.c)).map(([c,l])=>[c,sum(l,'out','interest')]).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  if(cats.length)S.append(box('Top Expenses (this month)',...cats.map(([c,v])=>{const bar=el('div',null,'hbar'),i=el('i');i.style.width=v/exp*100+'%';bar.append(i);return add(el('div',null,'exrow'),el('span',c),el('b',rs(v)),bar)})));
+  if(cats.length)S.append(box('Top Expenses (this month)',add(el('div',null,'topx'),...cats.slice(0,6).map(([c,v])=>{const bar=el('div',null,'hbar'),i=el('i');i.style.width=v/exp*100+'%';bar.append(i);return add(el('div'),el('small',c),el('b',rs(v)),bar)}))));
   reminders().filter(r=>daysLeft(r.d)<=r.before).forEach(r=>{const c=remCard(r);c.className='warnbox';S.append(c)});
   const y=Number(now.slice(0,4))-(Number(now.slice(5,7))<4?1:0)+yearShift,ms=Array.from({length:12},(_,i)=>shift(y+'-04-01',i).slice(0,7));
   const rows=ms.map(k=>{const l=all.filter(e=>e.d.startsWith(k));return{k,i:sum(l,'in'),x:sum(l,'out','interest')}});
@@ -412,8 +413,9 @@ function paint(){
   for(const c of names('chits')){const i=chitInfo()[c]||{},l=all.filter(e=>CHIT.includes(e.type)&&e.l===c),n=i.n||0,gap=i.gap||1,st=i.start||today();
    let turn=0;while(turn<n&&addMonths(st,turn*gap)<=today())turn++;const done=n&&turn>=n&&addMonths(st,(n-1)*gap)<today(),paid=sum(l,'chit'),got=sum(l,'chitin');
    const rec=(type,pn,v)=>popup((type==='chit'?'Amount paid':'Amount received')+' · '+c+(pn?' · '+pn:'')+' ₹',a=>{const p=Math.round(Number(a)*100);if(!(p>0))return toast('Enter numbers only');commit({['e'+Date.now()]:{type,p,d:today(),u:me.id,who:'',c:TYPES[type][1],l:c,...(pn&&{pn}),n:''}});render()},false,v);
-   const stat=(t,v)=>add(el('div'),el('small',t),el('b',v)),mem=input('Member name (optional)');
-   S.append(box('🪙 '+c+(done?' · Finished ✅':''),add(el('div',null,'stats'),stat('Chit amount',rs((i.value||i.m*n||0)*100)),stat('Each time',rs((i.m||0)*100)),stat('Turn',turn+' / '+n),stat('Turns left',n-turn),stat('Paid',rs(paid)),stat('Received',rs(got))),
+   const stat=(t,v)=>add(el('div'),el('small',t),el('b',v)),mem=input('Member name (optional)'),took=takenOf(i,l);
+   S.append(box('🪙 '+c+(done?' · Finished ✅':''),add(el('div',null,'stats'),stat('Chit amount',rs((i.value||i.m*n||0)*100)),stat('Each time',rs((i.m||0)*100)),stat('Turn',turn+' / '+n),stat('Turns left',n-turn),stat('Paid',rs(paid)),stat('Received',rs(got)),stat('Persons took',took+' / '+n),stat('Persons remaining',Math.max(0,n-took))),
+     btn('✎ How many persons took',()=>popup('How many persons took the chit?',v=>{const k=Math.floor(Number(v));if(!(k>=0&&k<=n))return toast('Enter 0 to '+n);put(c,{...i,took:k});render()},false,took)),
     el('small',done?'This chit is over.':'Next chit date: '+dmy(nextDue(i))),(()=>{const b=dateBtn('Add',today(),d=>popup('Amount paid · '+c+' ₹',v=>{const p=Math.round(Number(v)*100);if(!(p>0))return toast('Enter numbers only');commit({['e'+Date.now()]:{type:'chit',p,d,u:me.id,who:'',c:'Chit paid',l:c,n:''}});render()},false,i.m));b.textContent='➕ Add this month';b.className='on';return b})(),
     btn('💰 We took the chit',()=>rec('chitin','')),
     ...[...l].sort((a,b)=>b.d.localeCompare(a.d)).map(e=>add(el('div',null,'row'),add(el('div',fmt(e.d,{month:'long',year:'numeric'})),el('small',dmy(e.d)+(e.pn?' · '+e.pn:'')+(e.type==='chitin'?' · Received':''))),el('b',rs(paise(e))),btn('✕',()=>popup('Move this entry to the bin?',()=>{commit({[e.k]:{...data[e.k],del:true}});render()},true)))),
@@ -525,7 +527,9 @@ function shopPage(S){
  const change=e=>{const p=prev.find(x=>x.name.toLowerCase()===e.name.toLowerCase()&&x.un===e.un);if(!p||!p.rate||!e.rate)return'-';const d=e.rate-p.rate;return d>0?'▲ ₹'+d.toFixed(2):d<0?'▼ ₹'+(-d).toFixed(2):'='};
  const edit_=(e,key,label)=>btn(String(e[key]||0),()=>ask2(label,e[key],v=>{if(Number(v)>=0){put(e.k,{m:e.m,name:e.name,q:e.q,un:e.un,rate:e.rate,[key]:Number(v)});render()}}),'mini');
  const total=cur.reduce((t,e)=>t+e.q*e.rate,0);
- S.append(box('Total ₹'+total.toFixed(2),table(['S.No','Item','Qty','Unit','Rate ₹','Amount ₹','Price change'],cur.map((e,i)=>[tick(gone,e.k,' '+(i+1)),e.name,edit_(e,'q','Quantity'),e.un,edit_(e,'rate','Rate ₹'),(e.q*e.rate).toFixed(2),change(e)])),
+ const allT=el('label',null,'pick'),ac=el('input');ac.type='checkbox';ac.checked=cur.length>0&&cur.every(e=>gone.has(e.k));ac.onchange=()=>{cur.forEach(e=>ac.checked?gone.add(e.k):gone.delete(e.k));render()};allT.append(ac,'Select all');
+ S.append(box('Total ₹'+total.toFixed(2),cur.length&&allT,el('small','Reports show only ticked items. If nothing is ticked, all items come.'),table(['S.No','Item','Qty','Unit','Rate ₹','Amount ₹','Price change'],cur.map((e,i)=>[tick(gone,e.k,' '+(i+1)),e.name,edit_(e,'q','Quantity'),e.un,edit_(e,'rate','Rate ₹'),(e.q*e.rate).toFixed(2),change(e)])),
+  cur.length&&btn('📋 Copy to next month',()=>{const nx=nextM(GM),have=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&e.m===nx).map(e=>e.name.toLowerCase()),list=cur.filter(e=>!have.includes(e.name.toLowerCase()));list.forEach(e=>put('shop_'+uid(),{m:nx,name:e.name,q:e.q,un:e.un,rate:e.rate}));gone.clear();GM=nx;render();toast('✔ Copied')}),
   cur.length&&btn('🗑 Delete selected',()=>{const o={};cur.forEach(e=>{if(gone.has(e.k))o[e.k]={...data[e.k],del:true}});if(!Object.keys(o).length)return toast('Tick the items first');popup('Delete selected?',()=>{commit(o);gone.clear();render()},true)}),
   btn('📄 Report with rate',()=>{picked.clear();picked.add('Grocery');RM='';go('report')}),btn('📄 Shop list without rate',()=>{picked.clear();picked.add('Shop');RM='';go('report')})));
 }
@@ -537,10 +541,10 @@ const num=v=>{const [a,b]=String(v).split('/');return b?Number(a)/Number(b):Numb
 const nextM=m=>shift(m+'-01',1).slice(0,7);
 const sellersM=()=>cfg('milkset').list||[];
 function milkMonth(s,m){
- const rec=data['milk_'+s.id+'_'+m]||{},b=rec.r||s,rate=perL(b),[Y,M]=m.split('-').map(Number),rows=[];
+ const rec=data['milk_'+s.id+'_'+m]||{},b=rec.r||s,rm=b.plm??perL(b),re=b.ple??perL(b),[Y,M]=m.split('-').map(Number),rows=[];
  for(let i=1;i<=new Date(Y,M,0).getDate();i++){const d=m+'-'+String(i).padStart(2,'0');
   const get=(k,def)=>rec.q?.[d+k]??(rec.off?.[d+k]?0:def),a=get('m',b.ml),e=get('e',b.el);
-  rows.push({d,a,e,p:Math.round((a+e)*rate*100)})}
+  rows.push({d,a,e,p:Math.round((a*rm+e*re)*100)})}
  return{rec,rows,key:'milk_'+s.id+'_'+m}}
 const litres=r=>Math.round(r.reduce((t,x)=>t+x.a+x.e,0)*100)/100,cost=r=>r.reduce((t,x)=>t+x.p,0);
 const perL=b=>{if(b.pl)return b.pl;const x=b.ml&&b.mr/b.ml,y=b.el&&b.er/b.el;return x&&Math.abs(x-y)<0.01&&b.ml!==b.el?x:b.mr||b.er||0};
@@ -560,35 +564,38 @@ function milkPage(S){
   for(let i=0;i<first;i++)cal.append(el('span'));
   rows.forEach(x=>{const t=Math.round((x.a+x.e)*100)/100,c=el('button',null,(days.has(x.d)?'sel':'')+(t?'':' no'));c.append(el('b',Number(x.d.slice(8))),el('small',t?t+'L':'✕'));c.onclick=()=>{days.has(x.d)?days.delete(x.d):days.add(x.d);render()};cal.append(c)});
   const total=(t,r)=>add(el('div',null,'row'),el('div',t),el('b',litres(r)+' L · '+rs(cost(r))));
-  const day=Math.round((b.ml+b.el)*perL(b)*100);
+  const rm=b.plm??perL(b),re=b.ple??perL(b),day=Math.round((b.ml*rm+b.el*re)*100),pay=rec.pay??Math.round(cost(done)/100);
   S.append(chipRow(sellers.map(x=>[x.id,x.name]),s.id,k=>MS=k),box(s.name+(s.who?' · '+s.who:''),
    add(el('div',null,'nav'),btn('‹',()=>{MM=shift(MM+'-01',-1).slice(0,7);render()}),el('b',fmt(MM+'-01',{month:'long',year:'numeric'})),btn('›',()=>{MM=nextM(MM);render()})),
-   el('small','1 L = ₹'+perL(b)+' · 1 day = '+rs(day)),total('Till today',done),total('Full month',rows),el('small','Month total (rounded): ₹'+Math.round(cost(rows)/100)),
+   el('small','Morning '+b.ml+' L = '+rs(Math.round(b.ml*rm*100))+' · Evening '+b.el+' L = '+rs(Math.round(b.el*re*100))+' · 1 day = '+rs(day)),total('Till today',done),total('Full month',rows),add(el('div',null,'row'),el('div','Amount to pay (rounded)'),el('b','₹'+pay),btn('✎',()=>popup('Amount to pay ₹',v=>{const n=Number(v);if(!(n>=0))return toast('Enter numbers only');commit({[key]:{...rec,type:'budget',pay:n}});render()},false,pay),'mini'),rec.pay!=null&&btn('Auto',()=>{const r={...rec,type:'budget'};delete r.pay;commit({[key]:r});render()},'mini')),
    cal,el('small','Tap one or more dates, then choose below'),add(el('div',null,'g2'),pickList(dm,v=>dm=v),pickList(de,v=>de=v)),
    add(el('div',null,'g2'),btn('✔ Change selected',()=>apply(dm,de),'on'),btn('✕ Not bought',()=>apply(0,0))),
-   btn('✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['emilk_'+s.id+'_'+MM]:{type:'out',p:cost(done),d:done[done.length-1].d,u:me.id,who:s.who||'',c:'Vegetables & Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),
+   btn('✔ Save in expenses',()=>{if(!cost(done))return toast('Enter the amount');commit({['emilk_'+s.id+'_'+MM]:{type:'out',p:Math.round(pay*100),d:done[done.length-1].d,u:me.id,who:s.who||'',c:'Vegetables & Milk',s:'Milk',q:litres(done),un:'litre',n:s.name+' '+MM}});toast('✔ Saved')}),
    btn('📄 Milk report (PDF / Excel)',()=>{picked.clear();picked.add('Milk');RM='';go('report')})));
  }
  const F_={ml:s?.ml??0.25,el:s?.el??0.5},who=el('select');['',...names('fam')].forEach(n=>{const o=el('option',n||'Who pays?');o.value=n;who.append(o)});who.value=s?.who||'';
- const name=input('Name (example: Cow milk)',s?.name),pl=input('Price of 1 litre ₹',s?perL(s):'','number');
- const read=id=>({id,name:name.value.trim()||'Milk',who:who.value,ml:F_.ml,el:F_.el,pl:+pl.value||0,start:s&&s.id===id?s.start||MM:MM});
- const change=()=>{const o={},now=today().slice(0,7);for(let m=s.start||MM;m<now;m=nextM(m)){const k='milk_'+s.id+'_'+m,r=data[k]||{type:'budget'};if(!r.r)o[k]={...r,r:{ml:s.ml,el:s.el,pl:perL(s)}}}
+ const name=input('Name (example: Cow milk)',s?.name),amt=(l,pl)=>s?Math.round(l*pl*100)/100:'',am=input('Morning price ₹ (for the litres chosen)',amt(F_.ml,s&&(s.plm??perL(s))),'number'),ae=input('Evening price ₹ (for the litres chosen)',amt(F_.el,s&&(s.ple??perL(s))),'number');
+ const read=id=>({id,name:name.value.trim()||'Milk',who:who.value,ml:F_.ml,el:F_.el,plm:F_.ml?(+am.value||0)/F_.ml:(s?.plm??0),ple:F_.el?(+ae.value||0)/F_.el:(s?.ple??0),start:s&&s.id===id?s.start||MM:MM});
+ const change=()=>{const o={},now=today().slice(0,7);for(let m=s.start||MM;m<now;m=nextM(m)){const k='milk_'+s.id+'_'+m,r=data[k]||{type:'budget'};if(!r.r)o[k]={...r,r:{ml:s.ml,el:s.el,plm:s.plm??perL(s),ple:s.ple??perL(s)}}}
   o.milkset={type:'budget',list:sellers.map(x=>x.id===s.id?read(s.id):x)};commit(o);dm=de=null;render();toast('✔ Saved')};
  const addNew=()=>{const v=read(uid());if(sellers.some(x=>x.name.toLowerCase()===v.name.toLowerCase()))return toast('This name is already there');saveList([...sellers,v]);MS=v.id;render()};
- S.append(box('🥛 Milk settings',add(el('details'),el('summary','Change / add / delete'),name,pl,who,el('small','Morning'),pickList(F_.ml,v=>F_.ml=v),el('small','Evening'),pickList(F_.el,v=>F_.el=v),
+ S.append(box('🥛 Milk settings',add(el('details'),el('summary','Change / add / delete'),name,who,el('small','Morning: litres and price'),add(el('div',null,'g2'),pickList(F_.ml,v=>F_.ml=v),am),el('small','Evening: litres and price'),add(el('div',null,'g2'),pickList(F_.el,v=>F_.el=v),ae),
   s&&btn('✔ Save changes',change,'on'),btn('➕ New seller',addNew),
   el('small','Litre sizes (tap to delete)'),add(el('div',null,'chips'),...mq().map(v=>btn(v+' L ✕',()=>{commit({milkq:{type:'budget',list:mq().filter(x=>x!==v)}});render()})),btn('➕ Litre',()=>popup('Litres (example 1/4 or 1.5)',v=>{const n=num(v);if(!(n>0))return toast('Enter numbers only');commit({milkq:{type:'budget',list:[...new Set([...mq(),n])]}});render()}))),
   ...sellers.map(x=>tick(gone,x.id,x.name+(x.who?' · '+x.who:''))),
   sellers.length&&btn('🗑 Delete selected',()=>popup('Delete selected?',()=>{const o={milkset:{type:'budget',list:sellers.filter(x=>!gone.has(x.id))}};Object.keys(data).forEach(k=>{if([...gone].some(id=>k.startsWith('emilk_'+id)))o[k]={...data[k],del:true}});commit(o);gone.clear();render()},true)))));
 }
 
+const takenOf=(i,l)=>i.took??new Set(l.filter(e=>e.type==='chitin').map(e=>e.pn||'us')).size;
 function extraSections(){
  const out=[],now=today().slice(0,7);
  for(const s of sellersM()){if(RM&&s.who!==RM)continue;const r=[];for(let m=s.start||now;m<=now;m=nextM(m))r.push(...milkMonth(s,m).rows.filter(x=>inPeriod(x.d)&&x.d<=today()));
   if(r.length)out.push(['Milk - '+s.name+' ('+litres(r)+' L)',['Date','Who pays','Morning L','Evening L','Amount ₹'],r.map(x=>[dmy(x.d),s.who||'',x.a,x.e,money(x.p)])])}
  const inM=m=>period==='Date'||period==='Week'?m>=range.a.slice(0,7)&&m<=range.b.slice(0,7):inPeriod(m+'-01');
  const g=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&inM(e.m)).sort((a,b)=>a.m.localeCompare(b.m)||a.name.localeCompare(b.name));
- if(g.length&&!RM){out.push(['Grocery list',['S.No','Month','Item','Qty','Unit','Rate','Amount ₹'],g.map((e,i)=>[i+1,e.m,e.name,e.q,e.un,e.rate,money(Math.round(e.q*e.rate*100))])]);if(picked.has('Shop'))out.push(['Shop list',['S.No','Month','Item','Qty','Unit'],g.map((e,i)=>[i+1,e.m,e.name,e.q,e.un])])}
+ const ticked=Object.entries(data).filter(([k,e])=>gone.has(k)&&e.kind2==='shop'&&!e.del).map(x=>x[1]);if(ticked.length)g.splice(0,g.length,...ticked);
+ if(g.length&&!RM){out.push(['Grocery list',['S.No','Month','Item','Qty','Unit','Rate','Amount ₹'],g.map((e,i)=>[i+1,e.m,e.name,e.q,e.un,e.rate,money(Math.round(e.q*e.rate*100))])]);if(picked.has('Shop'))out.push(['Shop list',['S.No','Item','Qty','Unit'],g.map((e,i)=>[i+1,e.name,e.q,e.un])])}
+ const ch=names('chits').map(c=>{const i=chitInfo()[c]||{},n=i.n||0,k=takenOf(i,entries().filter(e=>!e.del&&e.l===c&&e.type==='chitin'));return[c,n,k,Math.max(0,n-k)]});if(ch.length&&!RM)out.push(['Chit status',['Chit','Total persons','Took','Remaining'],ch]);
  return out}
 function loanSections(all){
  const l=all.filter(e=>(LOAN.includes(e.type)||GIVE.includes(e.type))&&inPeriod(e.d)),x=all.filter(e=>LOAN.includes(e.type)||GIVE.includes(e.type));
@@ -599,7 +606,7 @@ function loanSections(all){
 }
 const _paint=paint;
 paint=function(){_paint();if(!me)return;const S=$('screen');if(page==='home'){const m=today().slice(0,7),out=entries().filter(e=>e.type==='out'&&!e.del&&e.c==='Vegetables & Milk'&&e.s!=='Milk'&&e.d.startsWith(m)),milk=sellersM().reduce((t,x)=>t+cost(milkMonth(x,m).rows.filter(r=>r.d<=today())),0),shopT=Object.values(data).filter(e=>e.kind2==='shop'&&!e.del&&e.m===m).reduce((t,e)=>t+Math.round(e.q*e.rate*100),0),tile=(i,n,v,f)=>add(btn('',f,'mtile'),el('i',i),el('div',n),el('b',rs(v)+' ›'));
-  S.firstChild?.after(box('This month',add(el('div',null,'g3'),tile('🥛','Milk',milk,()=>go('milk')),tile('🛒','Grocery',shopT,()=>go('shop')),tile('🥕','Vegetables',sum(out,'out'),()=>{go('add');F={type:'out',d:today(),c:'Vegetables & Milk'};next('form')}))))}
+  const at=['Money given pending','Family member loan pending'].map(t=>[...S.children].find(x=>x.textContent.startsWith(t))).find(Boolean),tb=box('This month',add(el('div',null,'g3'),tile('🥛','Milk',milk,()=>go('milk')),tile('🛒','Grocery',shopT,()=>go('shop')),tile('🥕','Vegetables',sum(out,'out'),()=>{go('add');F={type:'out',d:today(),c:'Vegetables & Milk'};next('form')})));at?at.after(tb):S.append(tb)}
  if(page==='shop')shopPage(S);if(page==='milk')milkPage(S);
  if(page==='report')S.querySelector('.noprint')?.prepend(el('small','Family member'),chipRow([['','All'],...names('fam').map(n=>[n,n])],RM,k=>RM=k))};
 try{data=JSON.parse(localStorage.getItem('vk'))||tabCopy?.data||{};localStorage.setItem('vk_test','1');$('amsg').textContent='Data is saved in this browser. Take a backup often.'}catch(e){$('go').disabled=true;$('amsg').textContent='⚠️ Cannot read or save data this way. Open the file in Chrome from Downloads.'}
