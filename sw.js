@@ -1,5 +1,5 @@
-// v25: always take the newest page from the internet; use the saved copy only when offline
-const CACHE='home-accounts-v25';
+// v26: always take the newest page from the internet; use the saved copy only when offline
+const CACHE='home-accounts-v26';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);
