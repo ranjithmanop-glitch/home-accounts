@@ -84,7 +84,7 @@ header{background:linear-gradient(90deg,var(--g),var(--g))!important;color:#fff}
 .huge{min-height:110px;border:0;border-radius:20px;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(17px*var(--fs,1.2))}.huge i{font-style:normal;font-size:calc(34px*var(--fs,1.2))}.huge.red{background:linear-gradient(135deg,#e8590c,#c92a2a)}.huge.green{background:linear-gradient(135deg,#2f9e44,var(--g))}
 .easytiles .tile{min-height:78px;font-size:calc(13px*var(--fs,1.2))}.easytiles .tile i{font-size:calc(28px*var(--fs,1.2));width:40px;height:40px;display:block;font-style:normal}
 .whog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.who{border:2px solid #cfe2d8;border-radius:14px;padding:10px;text-align:center;background:#f4fbf7;color:#14211b}.who b.nm,.who small{display:block}.who .amt{font-size:calc(22px*var(--fs,1.2));font-weight:700;color:var(--g);margin:2px 0 6px}.who small.bad{color:#c92a2a;font-weight:700}
-.who{--h:152;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:20px;padding:14px 8px;color:#fff!important;background:linear-gradient(150deg,hsl(var(--h) 90% 40%),hsl(var(--h) 95% 25%))!important;box-shadow:0 6px 16px hsl(var(--h) 60% 30% / .35)}
+.who{--h:152;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:20px;padding:14px 8px;color:#fff!important;background:linear-gradient(150deg,hsl(var(--h) 65% 40%),hsl(var(--h) 75% 24%))!important;box-shadow:0 6px 16px hsl(var(--h) 60% 30% / .35)}
 .who .av{width:46px;height:46px;border-radius:50%;background:#fff;color:hsl(var(--h) 70% 28%);display:flex;align-items:center;justify-content:center;font-size:calc(22px*var(--fs,1.2));font-weight:700}
 .who b.nm{font-size:calc(17px*var(--fs,1.2))}.who small{font-size:calc(12px*var(--fs,1.2));color:#fff!important}.who .amt{font-size:calc(25px*var(--fs,1.2));font-weight:800;color:#fff;margin:0}
 .who .io{display:flex;flex-direction:column;gap:3px;width:100%;background:#ffffff26;border-radius:12px;padding:6px 2px;font-size:calc(12px*var(--fs,1.2))}
@@ -98,25 +98,21 @@ header{flex-wrap:wrap}
 #screen .g3{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 #screen section,#screen button,#screen .row>*{overflow-wrap:anywhere;min-width:0}
 .who b.nm{font-size:calc(13px*var(--fs,1.2))!important;white-space:nowrap;letter-spacing:-.2px}.who{min-width:0}.whog{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-.mtile.tinted{background:linear-gradient(150deg,hsl(var(--h) 90% 40%),hsl(var(--h) 95% 25%))!important;color:#fff!important}.mtile.tinted *{color:#fff}.mtile.tinted i{background:#fff!important;color:hsl(var(--h) 70% 28%)!important}
+.mtile.tinted{background:linear-gradient(150deg,hsl(var(--h) 65% 40%),hsl(var(--h) 75% 24%))!important;color:#fff!important}.mtile.tinted *{color:#fff}.mtile.tinted i{background:#fff!important;color:hsl(var(--h) 70% 28%)!important}
 .who{padding:6px 4px!important}.who .av{width:26px!important;height:26px!important;font-size:calc(14px*var(--fs,1.2))!important}.who .amt{font-size:calc(19px*var(--fs,1.2))!important}
 .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sw button{height:46px;margin:0;color:#fff!important;font-size:calc(20px*var(--fs,1.2))}#screen input[type=range]{width:100%;padding:0}
 @media screen{table.stack,table.stack tbody,table.stack tr{display:block;width:100%}table.stack tr:first-child{display:none}table.stack tr{border:2px solid var(--ln);border-radius:10px;margin:0 0 8px;overflow:hidden}
 table.stack td{display:flex!important;justify-content:space-between;gap:8px;text-align:right!important;font-size:calc(15px*var(--fs,1.2));white-space:normal!important;overflow-wrap:anywhere;border:0!important;padding:5px 8px!important}table.stack td:empty{display:none!important}table.stack td::before{content:attr(data-l);font-weight:600;text-align:left;opacity:.7}}
-body{background:var(--bg,#dff3e8)!important;font-size:calc(16px*var(--fs,1.2))}
+body{font-size:calc(16px*var(--fs,1.2))}
 button,input,select{font-size:calc(15px*var(--fs,1.2))}header b,header button{font-size:calc(14px*var(--fs,1.2))}#auth,#auth *{font-size:calc(16px*var(--fs,1.2))}
-#foot{background:var(--d)!important}#foot button.on{background:var(--g)!important;color:#fff!important}#foot span{overflow-wrap:anywhere}
-#screen section{border:2px solid var(--ln)!important}#screen section>h2{background:var(--g);color:#fff!important;border-radius:10px;padding:6px 10px}
-#screen .kgrid .kpi{color:#fff!important;border:0!important;background:linear-gradient(140deg,var(--g),hsl(215 90% 28%))!important}#screen .kgrid .kpi *{color:#fff!important}
-#screen .kgrid .kpi:nth-child(3){background:linear-gradient(140deg,#0c8f3c,#046327)!important}#screen .kgrid .kpi:nth-child(4){background:linear-gradient(140deg,#e8590c,#b02a0c)!important}#screen .kgrid .kpi:nth-child(5){background:linear-gradient(140deg,#d6163c,#8f0a2a)!important}#screen .kgrid .kpi:nth-child(6){background:linear-gradient(140deg,#7b2cbf,#4a148c)!important}
-.who{padding:5px 3px!important;gap:1px!important}.who .av{display:none!important}.who .amt{line-height:1.2}.who .io{padding:3px 2px!important}.whog{gap:6px!important}
+#foot span{overflow-wrap:anywhere}
 .rtab{width:100%;border-collapse:collapse}.rtab th,.rtab td{border:1.5px solid #444!important;padding:5px 3px!important;vertical-align:top;overflow-wrap:break-word;font-size:calc(13px*var(--fs,1.2))!important}.rtab th{background:var(--g)!important;color:#fff!important}.rtab .num{white-space:nowrap;text-align:right}
 #screen .wide{overflow-x:auto}
 body.rep header{margin-left:0!important;margin-right:0!important;left:0!important}body.rep #screen{padding-left:4px!important;padding-right:4px!important}body.rep #screen section{padding:6px 2px!important}
 .rtab td,.rtab th{overflow-wrap:anywhere!important;padding:6px 2px!important}.rtab .num{overflow-wrap:normal!important}
 </style></head><body><main>
 <div id="auth"><section><div class="logo">🏡</div><input id="uid" placeholder="User name" autocapitalize="none"><input id="pw" type="password" placeholder="Password"><button class="on" id="go">Login</button><small id="amsg"></small><button id="cloudA" class="cloud"></button></section></div>
-<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v23</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
+<div id="app" hidden><header class="noprint"><b>🏡 Home Accounts v24</b><button id="hlang">தமிழ் / EN</button><button id="cloudH"></button><button id="hbk">💾 Backup</button><button id="hout">Logout</button></header><div id="screen"></div><footer id="foot"></footer></div>
 <section id="rsbox" hidden><label>Restore / merge a backup file<input type="file" id="rs" ></label></section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -830,7 +826,7 @@ const totalHand=(l,start,end)=>Object.values(group(l,member)).reduce((t,x)=>t+ha
 const due=(l,a,b)=>Object.values(group(l.filter(e=>e.type===a||e.type===b),e=>e.l)).reduce((t,x)=>t+Math.max(0,sum(x,a)-sum(x,b)),0);
 const HUES=[152,215,28,285,345,185,48,0],theme=()=>cfg('theme'),fs=()=>Number(localStorage.getItem('vk_fs')||1.2);
 const setTheme=p=>{commit({theme:{...theme(),type:'budget',...p}});render()};
-function applyTheme(){const h=theme().app??152,r=document.documentElement.style;r.setProperty('--g',`hsl(${h} 90% 27%)`);r.setProperty('--d',`hsl(${h} 80% 82%)`);r.setProperty('--ln',`hsl(${h} 60% 62%)`);r.setProperty('--bg',`hsl(${h} 75% 89%)`);r.setProperty('--fs',fs());
+function applyTheme(){const h=theme().app??152,r=document.documentElement.style;r.setProperty('--g',`hsl(${h} 75% 27%)`);r.setProperty('--d',`hsl(${h} 50% 93%)`);r.setProperty('--ln',`hsl(${h} 30% 85%)`);r.setProperty('--fs',fs());
  if(!$('hcol')){const b=btn('🎨',()=>go('colors'));b.id='hcol';$('hout').after(b)}}
 function colorPage(S){const ta=lang==='ta';
  const row=(label,cur,f)=>{const custom=el('input');custom.type='range';custom.min=0;custom.max=359;custom.value=cur;custom.onchange=()=>f(Number(custom.value));
